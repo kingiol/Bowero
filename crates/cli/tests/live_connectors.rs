@@ -330,13 +330,24 @@ async fn verify_gmail(official: bool) {
         "type":"gmail","account":setting("BOWERO_GMAIL_ACCOUNT"),
         "credentials_file":credentials,
         "poll_interval_seconds":1,
+        "initial_sync_days":1,
     });
     let incremental_source = if official {
         install_official_source(dir.path(), source.clone())
     } else {
         source.clone()
     };
-    let initial = format!("{marker}-initial");
+    let initial = std::env::var("BOWERO_GMAIL_INITIAL_SUBJECT")
+        .unwrap_or_else(|_| format!("{marker}-initial"));
+    assert!(
+        initial
+            .strip_prefix("BOWERO-GMAIL-")
+            .and_then(|value| value.strip_suffix("-initial"))
+            .is_some_and(
+                |value| !value.is_empty() && value.bytes().all(|byte| byte.is_ascii_digit())
+            ),
+        "Expected a BOWERO-GMAIL-<digits>-initial test subject"
+    );
     let incremental = format!("{marker}-incremental");
     let filter_by_subject = |subject: &str| {
         format!(
@@ -433,7 +444,7 @@ async fn verify_gmail(official: bool) {
 }
 
 fn confirm_gmail_message(subject: &str) {
-    println!("Send an email with subject {subject} to the test Inbox.");
+    println!("Ensure the email with subject {subject} is in the test Inbox.");
     println!("Press Enter after the message is visible in the Inbox.");
     io::stdout().flush().unwrap();
     assert!(
@@ -444,13 +455,14 @@ fn confirm_gmail_message(subject: &str) {
 
 async fn wait_for_gmail_checkpoint(dir: &Path, previous: u64) -> u64 {
     let db = Connection::open(dir.join("state/runtime.db")).unwrap();
-    let deadline = Instant::now() + Duration::from_secs(10);
+    // The first test message can be delivered well before the Inbox snapshot finishes.
+    let deadline = Instant::now() + Duration::from_secs(120);
     loop {
-        let cursor: Option<String> = db
+        let (cursor, source_error): (Option<String>, Option<String>) = db
             .query_row(
-                "SELECT json_extract(cursor, '$') FROM sources WHERE id='live'",
+                "SELECT json_extract(cursor, '$'), error_code FROM sources WHERE id='live'",
                 [],
-                |row| row.get(0),
+                |row| Ok((row.get(0)?, row.get(1)?)),
             )
             .unwrap();
         if let Some(cursor) = cursor
@@ -461,7 +473,7 @@ async fn wait_for_gmail_checkpoint(dir: &Path, previous: u64) -> u64 {
         }
         assert!(
             Instant::now() < deadline,
-            "Gmail checkpoint did not advance"
+            "Gmail checkpoint did not advance (source error: {source_error:?})"
         );
         tokio::time::sleep(Duration::from_millis(50)).await;
     }

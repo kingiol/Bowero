@@ -12,6 +12,7 @@ M1 Developer Data Runtime 首发须覆盖九类来源，并提供九种可独立
 | [阶段路线图](docs/roadmap.md) | 评审四个阶段的交付物、依赖、退出条件和投入 |
 | [Monorepo 架构](docs/architecture.md) | 查看 Rust 工作区、Go 与 Node.js SDK、插件协议的仓库布局和依赖边界 |
 | [首期运行时规格](docs/runtime-spec.md) | 对齐 DataRecord、配置、插件、确认与恢复语义 |
+| [Gmail OAuth 配置](examples/official/gmail/README.md) | 配置 Google Cloud、授权测试邮箱并验证同步 |
 | [M1 实施与验收](docs/m1-execution.md) | 按工单实施、复现异常、收集发布证据 |
 | [M1 验收记录](docs/m1-verification.md) | 核对本地测试、真实联调和发布证据 |
 
