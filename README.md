@@ -1,0 +1,36 @@
+# Bowero
+
+Bowero 是面向本地优先应用、桌面应用和 Agent 应用开发者的可嵌入数据运行时。开发者用同一份 Pipeline 配置采集本地与外部数据，统一为带来源标识的记录，再交付到自己选择的文件、数据库或自定义目的地。Embedded 把运行时放进宿主应用，Standalone 把同一个运行时作为独立进程运行。
+
+当前提供 `0.1.0` Developer Preview 候选版。Hybrid 指运行架构，项目采用 MIT 许可证。公开版本状态和联调证据见 [M1 验收记录](docs/m1-verification.md)。
+
+M1 Developer Data Runtime 的首发范围包含原生和跨进程插件、Gmail 在内的五个真实来源，以及 Rust、Go、Node.js 三种 SDK。第一个可运行切片就验证外部 Source 和 Sink。Go 和 Node.js 通过本机 API 驱动 Standalone Runtime，首发须分别通过公开 Go Modules 和 npm Registry 的版本安装验收。
+
+| 阅读入口 | 用途 |
+| --- | --- |
+| [产品规格](docs/product-spec.md) | 明确首批用户、产品形态、代表工作流和价值验证 |
+| [阶段路线图](docs/roadmap.md) | 评审四个阶段的交付物、依赖、退出条件和投入 |
+| [Monorepo 架构](docs/architecture.md) | 查看 Rust 工作区、Go 与 Node.js SDK、插件协议的仓库布局和依赖边界 |
+| [首期运行时规格](docs/runtime-spec.md) | 对齐 DataRecord、配置、插件、确认与恢复语义 |
+| [M1 实施与验收](docs/m1-execution.md) | 按工单实施、复现异常、收集发布证据 |
+| [M1 验收记录](docs/m1-verification.md) | 核对本地测试、真实联调和发布证据 |
+
+已有发行候选包时，按包内的 [Quickstart](QUICKSTART.md) 运行离线样例和外部插件模板。
+
+## 从源码运行
+
+需要 Rust 1.89 以上及 Cargo。运行外部插件样例还需要 Python 3。
+
+```bash
+cargo run --locked -p bowero -- validate examples/offline/pipeline.yaml
+cargo run --locked -p bowero -- run examples/offline/pipeline.yaml --once --state-dir .state/offline
+cargo run --locked -p bowero -- run examples/plugins/pipeline.yaml --once --state-dir .state/plugins
+```
+
+离线样例在 `examples/offline/output/` 写出三条 JSONL 和 SQLite 记录。插件样例通过工作区外也可运行的 Python Source 和 Sink 交付同样数量的记录。Embedded 示例与双 SDK 验收命令见实施文档。 [真实来源配置](examples/live/README.md) · [M1 验收](docs/m1-execution.md)
+
+## 产品与技术范围
+
+目标用户、应用内复用、数据自主控制、MIT 开源、商业试点和入门指标见[产品规格](docs/product-spec.md)。集成成本按试用结果衡量，后续阶段见[四阶段路线图](docs/roadmap.md)。
+
+首期覆盖 Message、Connector、Event Source、Event Infrastructure、自定义采集与输出，以及两种运行模式的复用。具体范围和通过标准见[运行时规格](docs/runtime-spec.md)和[M1 实施与验收](docs/m1-execution.md)。

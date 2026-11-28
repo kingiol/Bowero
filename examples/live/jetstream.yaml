@@ -1,0 +1,10 @@
+version: 1
+id: jetstream_example
+sources:
+  events:
+    type: nats_jetstream
+    url: nats://127.0.0.1:4222
+    stream: BOWERO
+    consumer: BOWERO_WORKER
+sinks:
+  database: {type: sqlite, path: ./output/jetstream.db}

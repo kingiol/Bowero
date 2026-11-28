@@ -1,0 +1,6 @@
+Copyright 2020-2022 The NATS Authors
+
+The Cargo package declares Apache-2.0. This directory preserves the license
+from the source revision recorded in the published package's .cargo_vcs_info.json.
+
+https://github.com/nats-io/nats.rs/tree/49d9e80bd8bc14aa4505599fd6e7e8f6b493ee53

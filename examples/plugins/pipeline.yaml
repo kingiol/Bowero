@@ -1,0 +1,20 @@
+version: 1
+id: plugin_example
+sources:
+  custom_source:
+    type: external
+    manifest: ./python_source/plugin.yaml
+    config:
+      records:
+        - title: Morning notes
+        - title: Open source issue
+        - title: Project recap
+sinks:
+  custom_sink:
+    type: external
+    manifest: ./python_sink/plugin.yaml
+    config:
+      path: ../output/plugin.db
+  database:
+    type: sqlite
+    path: ./output/activity.db

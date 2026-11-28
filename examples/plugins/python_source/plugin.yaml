@@ -1,0 +1,10 @@
+type: example.python.source
+version: 0.1.0
+role: source
+protocol_version: 1
+entry: ./source.py
+finite: true
+config_fields:
+  records:
+    type: array
+    required: true

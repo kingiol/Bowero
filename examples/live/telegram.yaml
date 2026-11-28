@@ -1,0 +1,8 @@
+version: 1
+id: telegram_example
+sources:
+  messages:
+    type: telegram_bot
+    token: "${secret:BOWERO_TELEGRAM_BOT_TOKEN}"
+sinks:
+  database: {type: sqlite, path: ./output/telegram.db}

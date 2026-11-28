@@ -1,0 +1,22 @@
+[package]
+name = "bowero"
+description = "Command-line interface and standalone host for Bowero"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+axum.workspace = true
+bowero-runtime = { path = "../runtime", version = "0.1.0" }
+clap.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+async-nats.workspace = true
+futures-util.workspace = true
+reqwest.workspace = true
+rusqlite.workspace = true
+tempfile = "3"

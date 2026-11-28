@@ -1,0 +1,22 @@
+{
+  "name": "@bowero/sdk",
+  "version": "0.1.0",
+  "description": "Node.js client for the Bowero Standalone runtime",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.js"
+    }
+  },
+  "files": ["index.js", "index.d.ts", "LICENSE"],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/kingiol/Bowero.git",
+    "directory": "sdks/node"
+  },
+  "engines": { "node": ">=22" },
+  "publishConfig": { "access": "public" },
+  "scripts": { "test": "node --test" }
+}

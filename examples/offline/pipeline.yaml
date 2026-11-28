@@ -1,0 +1,14 @@
+version: 1
+id: activity
+sources:
+  local_fixture:
+    type: local_jsonl
+    path: ./input.jsonl
+sinks:
+  archive:
+    type: jsonl
+    path: ./output/activity.jsonl
+  database:
+    type: sqlite
+    path: ./output/activity.db
+processors: []

@@ -1,0 +1,9 @@
+type: example.python.sink
+version: 0.1.0
+role: sink
+protocol_version: 1
+entry: ./sink.py
+config_fields:
+  path:
+    type: string
+    required: true

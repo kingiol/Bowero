@@ -1,0 +1,69 @@
+name: M1 verification
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            target: linux-x86_64
+          - runner: macos-15
+            target: macos-arm64
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: sdks/go/go.mod
+          cache: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install Rust toolchain
+        run: |
+          rustup toolchain install 1.89.0 --profile minimal --component clippy --component rustfmt
+          rustup default 1.89.0
+      - name: Verify runtime
+        run: |
+          cargo fmt --all -- --check
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo test --locked --workspace
+          cargo build --locked -p bowero
+      - name: Verify SDKs against the same runtime
+        run: |
+          export BOWERO_BIN="$PWD/target/debug/bowero"
+          go -C sdks/go test ./...
+          (cd sdks/node && npm test && npm pack --dry-run)
+      - name: Build and verify runtime archive
+        run: |
+          cargo build --locked --release -p bowero
+          scripts/package-runtime.sh
+          bundle="bowero-0.1.0-${{ matrix.target }}"
+          (cd dist && shasum -a 256 -c "$bundle.tar.gz.sha256")
+          smoke="$(mktemp -d)"
+          tar -xzf "dist/$bundle.tar.gz" -C "$smoke"
+          cd "$smoke/$bundle"
+          test -s LICENSE
+          test -s THIRD_PARTY/INDEX.txt
+          test -s QUICKSTART.md
+          ./bowero run examples/offline/pipeline.yaml --once --state-dir state
+          ./bowero run examples/offline/pipeline.yaml --once --state-dir state
+          test "$(sqlite3 examples/offline/output/activity.db 'SELECT count(*) FROM records')" -eq 3
+          test "$(wc -l < examples/offline/output/activity.jsonl)" -eq 3
+          cp -R examples/plugins my-plugin
+          ./bowero run my-plugin/pipeline.yaml --once --state-dir plugin-state
+          test "$(sqlite3 my-plugin/output/activity.db 'SELECT count(*) FROM records')" -eq 3
+          test "$(sqlite3 my-plugin/output/plugin.db 'SELECT count(*) FROM output')" -eq 3
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bowero-${{ matrix.target }}
+          path: dist/*

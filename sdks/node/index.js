@@ -1,0 +1,63 @@
+import { isIP } from "node:net";
+
+export class APIError extends Error {
+  constructor(status, code, message) {
+    super(message);
+    this.name = "APIError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+export class Client {
+  #endpoint;
+  #token;
+
+  constructor(endpoint, token) {
+    const url = new URL(endpoint);
+    const ip = url.hostname;
+    const loopback = ip === "[::1]" || (isIP(ip) === 4 && ip.startsWith("127."));
+    if (!loopback || url.protocol !== "http:" || url.pathname !== "/" ||
+        url.search || url.hash || url.username || url.password) {
+      throw new TypeError("Bowero requires a loopback HTTP endpoint");
+    }
+    if (typeof token !== "string" || !token.trim() || /[\r\n]/.test(token)) {
+      throw new TypeError("Bowero requires a valid control token");
+    }
+    this.#endpoint = url.origin;
+    this.#token = token;
+  }
+
+  status(options) {
+    return this.#request("GET", "/v1/status", options);
+  }
+
+  start(options) {
+    return this.#request("POST", "/v1/pipeline/start", options);
+  }
+
+  stop(options) {
+    return this.#request("POST", "/v1/pipeline/stop", options);
+  }
+
+  async #request(method, path, options) {
+    const deadline = AbortSignal.timeout(options?.timeoutMs ?? 10_000);
+    const signal = options?.signal ? AbortSignal.any([deadline, options.signal]) : deadline;
+    const response = await fetch(this.#endpoint + path, {
+      method, signal, redirect: "error",
+      headers: { Authorization: "Bearer " + this.#token, Accept: "application/json" },
+    });
+    if (response.status !== 200 && (method === "GET" || response.status !== 202)) {
+      const body = await response.json().catch(() => null);
+      throw new APIError(
+        response.status,
+        typeof body?.code === "string" ? body.code : "invalid_response",
+        typeof body?.message === "string" ? body.message : "Unexpected response from the runtime",
+      );
+    }
+    if (method === "GET") {
+      return response.json();
+    }
+    await response.body?.cancel();
+  }
+}

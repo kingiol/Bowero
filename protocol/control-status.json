@@ -1,0 +1,10 @@
+{
+  "pipeline_id": "activity",
+  "phase": "running",
+  "sources": {
+    "fixture": { "last_accepted_at": "2026-11-27T02:00:01Z", "error_code": null, "filtered": 0 }
+  },
+  "sinks": {
+    "database": { "pending": 0, "delivered": 3, "needs_attention": 0, "error_code": null, "attention_delivery_id": null }
+  }
+}
