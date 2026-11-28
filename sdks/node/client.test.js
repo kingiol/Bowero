@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { spawn, execFileSync } from "node:child_process";
 import { once } from "node:events";
-import { copyFileSync, chmodSync, mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { copyFileSync, chmodSync, mkdirSync, mkdtempSync, rmSync, statSync } from "node:fs";
 import net from "node:net";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -71,7 +71,9 @@ test("controls the standalone runtime and runs external plugins", {
   controller.abort();
   await assert.rejects(client.status({ signal: controller.signal }), { name: "AbortError" });
   for (const [file, table] of [["activity.db", "records"], ["plugin.db", "output"]]) {
-    const count = execFileSync("sqlite3", ["-ifexists", join(dir, "output", file), "SELECT count(*) FROM " + table],
+    const database = join(dir, "output", file);
+    assert.ok(statSync(database).isFile());
+    const count = execFileSync("sqlite3", [database, "SELECT count(*) FROM " + table],
       { encoding: "utf8" });
     assert.equal(count.trim(), "3");
   }

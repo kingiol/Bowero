@@ -127,7 +127,11 @@ func TestStandaloneWithExternalPlugins(t *testing.T) {
 		t.Fatalf("expected cancellation, got %v", err)
 	}
 	for file, table := range map[string]string{"activity.db": "records", "plugin.db": "output"} {
-		output, err := exec.Command("sqlite3", "-ifexists", filepath.Join(dir, "output", file), "SELECT count(*) FROM "+table).CombinedOutput()
+		database := filepath.Join(dir, "output", file)
+		if _, err := os.Stat(database); err != nil {
+			t.Fatal(err)
+		}
+		output, err := exec.Command("sqlite3", database, "SELECT count(*) FROM "+table).CombinedOutput()
 		if err != nil || string(output) != "3\n" {
 			t.Fatalf("unexpected SQLite result for %s: %q (%v)", file, output, err)
 		}
