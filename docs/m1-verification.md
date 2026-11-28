@@ -16,7 +16,7 @@
 | A10 开发者试用 | 两平台发行包均包含 Quickstart 和可改写的外部插件模板，已独立解包复验。 | 记录三位开发者的首条数据、插件接入和七天复用结果。 |
 | A11 双 SDK | Go 和 Node.js 各自驱动真实 Standalone 与外部插件。覆盖重复启停、鉴权、取消、两个目的地中的三条记录和 SQLite 核对。另在 Go 1.23.12 与 Node.js 22 验证。 |  |
 | A12 Gmail | 本地模拟 Google OAuth 和 Gmail API，覆盖令牌刷新、首次导入、停机收件后从原游标恢复增量、失效游标重新扫描并去重，以及授权撤销。交互式用例已编译，可在复用状态切换部署形态时检查 checkpoint 推进，并用独立插件扫描比较两封标记邮件。 | 用专用 Gmail Inbox、真实 OAuth 与测试邮件执行交互式用例。 |
-| A13 公开安装 | 仓库外 Go 项目按 `v0.1.0` 从隔离的本地 Git 仓库解析 `sdks/go/v0.1.0`，下载的 module ZIP 包含项目许可证。独立 Node.js 项目安装 npm 候选 tarball，公开类型声明通过 TypeScript strict 编译。两套按版本安装的候选包均驱动 Runtime 向两个目的地各写入三条记录。公开安装脚本位于 `scripts/verify-public-sdks.py`。 | 按批准的版本和 npm 包名公开发布，再从 Go Module Proxy 和 npm Registry 安装并运行同样的用例。 |
+| A13 公开安装 | `scripts/verify-public-sdks.py --candidate-ref` 从浅克隆的同一提交制作两种候选包。仓库外 Go 项目通过本地文件代理装入 `v0.1.0`，Node.js 项目用 npm 从 tarball 安装 `@bowero/sdk@0.1.0`。两包都含许可证，公开 TypeScript 声明此前通过 strict 编译。macOS arm64 和断网 Linux x86_64 均用 Go 1.23.12、Node.js 22 实测，两套 SDK 分别驱动解包的 Runtime 向两个目的地各写入三条记录。 | 按批准的版本和 npm 包名公开发布，再从 Go Module Proxy 和 npm Registry 安装并运行同样的用例。 |
 | A14 HTTP JSON Poller | 从独立目录加载官方插件并连接本机 HTTP 服务。同 ID 同内容不重复，同 ID 变更产生新版本，实测 `429`、请求超时、恢复和重启。 | 从公开安装包复验。 |
 | A15 PostgreSQL | 用真实 PostgreSQL 17 和专用只读账号测试五行、每页两行。注入第三行受理失败，重跑取得全部五行，后续重跑无重复。变更一行产生一个新版本，拒绝无 SELECT 权限的表。 | 从公开安装包复验。 |
 | A16 S3 兼容对象存储 | 用真实 RustFS 1.0.0 测试跨页列举、prefix 边界、中途写入失败后恢复、同对象新内容及无效凭据。仅允许列举和读取的 STS 凭据成功读取两条记录，写入测试被拒绝。用 macOS 安装包验证同一内容的两个显式对象版本均保留原始版本 ID。 | 从公开安装包复验。 |

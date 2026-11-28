@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Install the published SDK versions into clean projects and run one Pipeline with each."""
+"""Install versioned SDKs into clean projects and run one Pipeline with each."""
 
 import argparse
 from contextlib import contextmanager
@@ -20,6 +20,7 @@ from urllib.request import urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 GO_MODULE = "github.com/kingiol/Bowero/sdks/go"
+GO_REPOSITORY = "https://github.com/kingiol/Bowero"
 
 GO_CONSUMER = """package main
 
@@ -74,9 +75,9 @@ def run(args, directory, environment):
 
 
 @contextmanager
-def standalone(runtime, directory):
+def standalone(runtime, directory, source):
     fixture = directory / "pipeline"
-    shutil.copytree(ROOT / "examples" / "plugins", fixture, ignore=shutil.ignore_patterns("output", "__pycache__"))
+    shutil.copytree(source / "examples" / "plugins", fixture, ignore=shutil.ignore_patterns("output", "__pycache__"))
     with socket.socket() as reservation:
         reservation.bind(("127.0.0.1", 0))
         host, port = reservation.getsockname()
@@ -121,57 +122,120 @@ def standalone(runtime, directory):
                 raise RuntimeError(f"Expected three rows in {output}, found {count}")
 
 
-def verify_go(runtime, root, version):
-    project = root / "go-app"
-    project.mkdir()
-    environment = {
-        **os.environ, "GOWORK": "off", "GOPROXY": "https://proxy.golang.org",
-        "GOMODCACHE": str(root / "go-modules"), "GOSUMDB": "sum.golang.org",
+def go_environment(cache, proxy="https://proxy.golang.org", sum_db="sum.golang.org"):
+    return {
+        **os.environ, "GOENV": "off", "GOTOOLCHAIN": "local", "GOWORK": "off",
+        "GOPROXY": proxy, "GOMODCACHE": str(cache), "GOSUMDB": sum_db,
         "GOPRIVATE": "", "GONOPROXY": "", "GONOSUMDB": "", "GOFLAGS": "",
     }
+
+
+def verify_go(runtime, root, version, source, candidate_proxy=None):
+    project = root / "go-app"
+    project.mkdir()
+    cache = root / "go-modules"
+    environment = go_environment(cache)
+    if candidate_proxy:
+        environment.update(GOPROXY=candidate_proxy, GOSUMDB="off")
     run(["go", "mod", "init", "example.com/bowero-public-go"], project, environment)
     run(["go", "get", f"{GO_MODULE}@v{version}"], project, environment)
+    installed = json.loads(subprocess.check_output(
+        ["go", "list", "-m", "-json", GO_MODULE], cwd=project, env=environment, text=True, timeout=60,
+    ))
+    if installed["Version"] != f"v{version}" or "Replace" in installed:
+        raise RuntimeError("Go installed an unexpected module version or replacement")
+    if not (Path(installed["Dir"]) / "LICENSE").is_file():
+        raise RuntimeError("Go module did not include its license")
     (project / "main.go").write_text(GO_CONSUMER)
-    with standalone(runtime, project) as control:
+    with standalone(runtime, project, source) as control:
         run(["go", "run", "."], project, environment | {
             key: control[key] for key in ("BOWERO_ENDPOINT", "BOWERO_CONTROL_TOKEN")
         })
-    print(f"Go SDK v{version}: public install and real Runtime passed", flush=True)
+    print(f"Go SDK v{version}: versioned install and real Runtime passed", flush=True)
 
 
-def verify_node(runtime, root, package, version):
-    project = root / "node-app"
-    project.mkdir()
-    user_config = project / "empty.npmrc"
-    global_config = project / "global.npmrc"
+def npm_settings(root):
+    user_config = root / "empty.npmrc"
+    global_config = root / "global.npmrc"
     user_config.touch()
     global_config.touch()
-    (project / "package.json").write_text(json.dumps({"name": "bowero-public-node", "private": True, "type": "module"}))
     environment = {
         key: value for key, value in os.environ.items()
         if not key.upper().startswith("NPM_CONFIG_")
         and key.upper() not in {"NPM_TOKEN", "NODE_AUTH_TOKEN"}
     }
-    run([
-        "npm", "install", "--save-exact", "--ignore-scripts", "--no-audit",
-        "--registry=https://registry.npmjs.org", "--cache", str(root / "npm-cache"),
+    options = [
+        "--ignore-scripts", "--registry=https://registry.npmjs.org", "--cache", str(root / "npm-cache"),
         "--userconfig", str(user_config), "--globalconfig", str(global_config),
-        f"{package}@{version}",
-    ], project, environment)
-    installed = json.loads((project / "node_modules" / package / "package.json").read_text())
-    if installed["version"] != version:
-        raise RuntimeError("npm installed an unexpected version")
+    ]
+    return options, environment
+
+
+def verify_node(runtime, root, package, version, source, candidate_tarball=None):
+    project = root / "node-app"
+    project.mkdir()
+    (project / "package.json").write_text(json.dumps({"name": "bowero-public-node", "private": True, "type": "module"}))
+    options, environment = npm_settings(root)
+    spec = f"{package}@{version}"
+    if candidate_tarball:
+        options.append("--offline")
+        spec = str(candidate_tarball)
+    run(["npm", "install", "--save-exact", "--no-audit", *options, spec], project, environment)
+    installed_path = project / "node_modules" / package
+    installed = json.loads((installed_path / "package.json").read_text())
+    if installed["name"] != package or installed["version"] != version:
+        raise RuntimeError("npm installed an unexpected package or version")
+    for required in ("LICENSE", installed["exports"]["."]["types"]):
+        if not (installed_path / required).is_file():
+            raise RuntimeError(f"npm package is missing {required}")
     (project / "check.mjs").write_text(NODE_CONSUMER)
-    with standalone(runtime, project) as environment:
+    with standalone(runtime, project, source) as environment:
         run(["node", "check.mjs", package], project, environment)
-    print(f"{package}@{version}: public install and real Runtime passed", flush=True)
+    print(f"{package}@{version}: versioned install and real Runtime passed", flush=True)
+
+
+def candidate_artifacts(root, revision, package, version):
+    commit = subprocess.check_output(
+        ["git", "rev-parse", "--verify", "--end-of-options", f"{revision}^{{commit}}"],
+        cwd=ROOT, text=True, timeout=5,
+    ).strip()
+    source = root / "release-source"
+    source.mkdir()
+    run(["git", "init", "--quiet"], source, os.environ)
+    run(["git", "fetch", "--quiet", "--depth=1", "--no-tags", str(ROOT), commit], source, os.environ)
+    run(["git", "checkout", "--quiet", "--detach", commit], source, os.environ)
+    run(["git", "-c", "tag.gpgSign=false", "tag", f"sdks/go/v{version}", commit], source, os.environ)
+
+    producer = root / "go-artifacts"
+    producer.mkdir()
+    cache = root / "go-vcs-cache"
+    environment = go_environment(cache, "direct", "off")
+    environment.update({
+        "GIT_ALLOW_PROTOCOL": "file", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_COUNT": "1",
+        "GIT_CONFIG_KEY_0": f"url.{source.as_uri()}/.insteadOf", "GIT_CONFIG_VALUE_0": GO_REPOSITORY,
+    })
+    run(["go", "mod", "init", "example.com/bowero-go-artifacts"], producer, environment)
+    run(["go", "mod", "download", f"{GO_MODULE}@v{version}"], producer, environment)
+
+    node_source = source / "sdks" / "node"
+    options, environment = npm_settings(root)
+    artifact = json.loads(subprocess.check_output(
+        ["npm", "pack", "--json", "--offline", "--pack-destination", str(root), *options],
+        cwd=node_source, env=environment, text=True, timeout=180,
+    ))[0]
+    if artifact["name"] != package or artifact["version"] != version:
+        raise RuntimeError("Candidate npm name or version differs from the requested release")
+    print(f"Isolated candidate from {commit}", flush=True)
+    return source, (cache / "cache" / "download").as_uri(), root / artifact["filename"]
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("npm_package", help="Public registry package name")
+    parser.add_argument("npm_package", help="Expected npm package name")
     parser.add_argument("--runtime", type=Path, required=True, help="Matching release binary")
     parser.add_argument("--version", default="0.1.0", help="Version without a v prefix")
+    parser.add_argument("--candidate-ref", help="Build local artifacts from this Git commit or ref")
     args = parser.parse_args()
     if not re.fullmatch(r"(?:@[a-z0-9][a-z0-9_.-]*/)?[a-z0-9][a-z0-9_.-]*", args.npm_package):
         parser.error("invalid npm package name")
@@ -181,10 +245,13 @@ def main():
     reported_version = subprocess.check_output([runtime, "--version"], text=True, timeout=5).strip()
     if reported_version != f"bowero {args.version}":
         parser.error(f"expected Runtime bowero {args.version}, got {reported_version}")
-    with tempfile.TemporaryDirectory(prefix="bowero-public-sdks-") as directory:
-        root = Path(directory)
-        verify_go(runtime, root, args.version)
-        verify_node(runtime, root, args.npm_package, args.version)
+    with tempfile.TemporaryDirectory(prefix="bowero-sdk-install-") as directory:
+        root = Path(directory).resolve()
+        source, proxy, tarball = ROOT, None, None
+        if args.candidate_ref:
+            source, proxy, tarball = candidate_artifacts(root, args.candidate_ref, args.npm_package, args.version)
+        verify_go(runtime, root, args.version, source, proxy)
+        verify_node(runtime, root, args.npm_package, args.version, source, tarball)
 
 
 if __name__ == "__main__":

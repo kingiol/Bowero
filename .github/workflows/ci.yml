@@ -63,6 +63,8 @@ jobs:
           ./bowero run my-plugin/pipeline.yaml --once --state-dir plugin-state
           test "$(sqlite3 my-plugin/output/activity.db 'SELECT count(*) FROM records')" -eq 3
           test "$(sqlite3 my-plugin/output/plugin.db 'SELECT count(*) FROM output')" -eq 3
+          python3 "$GITHUB_WORKSPACE/scripts/verify-public-sdks.py" @bowero/sdk \
+            --runtime "$PWD/bowero" --version 0.1.0 --candidate-ref "$GITHUB_SHA"
       - name: Verify separately packaged official Sources
         run: |
           cargo build --locked --release -p bowero-runtime --example embedded
