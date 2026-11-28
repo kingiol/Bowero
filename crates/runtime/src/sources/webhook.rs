@@ -120,7 +120,7 @@ async fn accept(State(state): State<WebhookState>, headers: HeaderMap, body: Byt
         Err(error) => match error.code {
             "identity_conflict" => reply(StatusCode::CONFLICT, error.code),
             "record_too_large" => reply(StatusCode::PAYLOAD_TOO_LARGE, error.code),
-            "capacity_reached" | "state_io" => unavailable(error.code),
+            "capacity_reached" | "state_io" | "plugin_exit" => unavailable(error.code),
             _ => reply(StatusCode::BAD_REQUEST, error.code),
         },
     }

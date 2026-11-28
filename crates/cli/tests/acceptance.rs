@@ -355,11 +355,16 @@ async fn verify_webhook(mode: WebhookMode) {
     }
     if matches!(mode, WebhookMode::Crash) {
         for (marker, records) in [("before-submission", 0), ("after-commit", 1)] {
-            let sent = post("{\"test\":1}").await;
-            assert!(
-                sent.is_err(),
-                "Webhook returned a response before its plugin received acceptance"
-            );
+            if let Ok(response) = post("{\"test\":1}").await {
+                assert_eq!(
+                    response.status(),
+                    StatusCode::SERVICE_UNAVAILABLE,
+                    "Unexpected Webhook response during {marker}"
+                );
+                assert!(response.headers().contains_key("retry-after"));
+                let body: serde_json::Value = response.json().await.unwrap();
+                assert_eq!(body["code"], "plugin_exit");
+            }
             assert!(temp.path().join(marker).is_file());
             assert_eq!(
                 record_count(temp.path(), "state/runtime.db", "records"),
