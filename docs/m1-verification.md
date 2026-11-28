@@ -11,7 +11,7 @@
 | A05 配置与状态锁 | 真实 CLI 验证输出路径冲突、缺少凭据、状态目录争用和带积压时变更目的地。另覆盖 Pipeline 文件相同但输出软链接改指、插件清单变更，以及输入输出共用硬链接。用旧 Linux 候选生成积压后，新候选保留账本并恢复投递。插件与 SDK 错误使用脱敏码。 |  |
 | A06 Telegram、GitHub、Webhook | 已从真实 GitHub 公共仓库读取 Issue，测试出口匿名配额受限，使用本机已授权 GitHub CLI 凭据复测通过。分页模拟确认限流后继续重试同一页并过滤 PR。真实本机 Webhook 覆盖 401、400、202 和 409。Telegram 的 offset 边界由模拟 Bot API 验证。 | 使用专用 Telegram Bot 和测试消息完成真实联调。 |
 | A07 JetStream | 本机真实 NATS Server 2.11.9。测试先取一条且不 ACK，再启动 Runtime，确认 broker 重投，最终输出三个唯一 ID。 |  |
-| A08 插件 | 仓库外 Python Source 与 Sink 在 CLI 和 Embedded 均运行，输出一致，切换同一状态目录后保持三条输出。覆盖版本不兼容、非法 JSON-RPC、握手超时和异常进程恢复。 |  |
+| A08 插件 | 仓库外 Python Source 与 Sink 在 CLI 和 Embedded 均运行，切换宿主并复用状态目录后保持三条输出。覆盖版本不兼容、非法 JSON-RPC、握手超时和异常进程恢复。独立 Rust 项目从 `bowero-runtime` 源码包接入原生 Source、Processor 和 Sink，核验两个 Source 实例独立、转换和过滤结果一致、重启后两处目的地均无重复。源码包包含项目许可证。 |  |
 | A09 平台发布包 | macOS arm64 和 Linux x86_64 归档通过 SHA-256 校验。两平台从新解包目录运行 Quickstart，离线重跑仍为三条记录，修改过的包内插件向两个目的地各写入三条转换后的记录。Linux 在 Debian 12 x86_64 断网容器验证。既有可执行文件重新打包后字节一致，两份归档各包含 212 项 Cargo 依赖的许可证和声明索引。两平台各有 22 项测试通过，双平台 workflow 通过 actionlint。 | 公开候选版本的 GitHub 托管 CI 运行记录与发布下载验收。 |
 | A10 开发者试用 | 两平台发行包均包含 Quickstart 和可改写的外部插件模板，已独立解包复验。 | 记录三位开发者的首条数据、插件接入和七天复用结果。 |
 | A11 双 SDK | Go 和 Node.js 各自驱动真实 Standalone 与外部插件。覆盖重复启停、鉴权、取消、两个目的地中的三条记录和 SQLite 核对。另在 Go 1.23.12 与 Node.js 22 验证。 |  |

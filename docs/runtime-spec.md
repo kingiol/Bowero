@@ -136,6 +136,8 @@ processors: []
 
 插件与内置组件使用同一工厂注册、Pipeline 实例配置、校验、交付和状态逻辑。一个应用可创建同类型的多个实例。Rust SDK 提供加载、启动、读取状态和停止四个宿主操作，原生工厂支持 Source、Processor、Sink。M1 的外部进程角色为 Source 与 Sink。第一个可运行切片用工作区外的外部 Source 与 Sink 验证入口。Rust 生命周期实现与 CLI 信号处理共用 Host 的停止路径。
 
+Rust 宿主先在 `Registry::default()` 上注册工厂，再将 Registry 传给 `LoadedPipeline::load`。原生 Source 可通过 `SourceContext::accept` 一并提交记录和 cursor。原生 Sink 写入成功后返回 `Ok(())`，需要重试时用同一 `delivery_id` 识别重复写入。用 `cargo test --locked -p bowero-runtime --test native_plugins` 验证三种角色、来源实例隔离和重启恢复。 [原生插件用例](../crates/runtime/tests/native_plugins.rs)
+
 外部程序由显式路径、参数数组和配置启动，执行时直接传递参数。用 JSON-RPC 2.0 请求响应，每行一条 JSON，`stdout` 专用于协议，`stderr` 由宿主限制体积并默认隐藏正文。每个子进程单次仅一条在途请求。首次请求 `initialize` 交换 `protocol_version: 1`、角色和组件配置，版本或角色不匹配立即终止。宿主限制每帧 4 MiB，默认单次调用 5 秒超时。超时、非法帧或异常退出清理子进程，将错误映射到该组件。 [JSON-RPC 2.0](https://www.jsonrpc.org/specification)
 
 | 操作 | 输入与结果 |
