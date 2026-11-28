@@ -11,9 +11,9 @@
 | A05 配置与状态锁 | 真实 CLI 验证输出路径冲突、缺少凭据、状态目录争用和带积压时变更目的地。回归测试保留一个锁文件描述符副本，确认 Runtime 关闭 SQLite 后仍能立即重新打开状态。另覆盖 Pipeline 文件相同但输出软链接改指、插件清单变更，以及输入输出共用硬链接。用旧 Linux 候选生成积压后，新候选保留账本并恢复投递。插件与 SDK 错误使用脱敏码。 |  |
 | A06 Telegram、GitHub、Webhook | 已从真实 GitHub 公共仓库读取 Issue，测试出口匿名配额受限，使用本机已授权 GitHub CLI 凭据复测通过。分页模拟确认限流后继续重试同一页并过滤 PR。真实本机 Webhook 覆盖 401、400、202 和 409。Telegram 的 offset 边界由模拟 Bot API 验证。 | 使用专用 Telegram Bot 和测试消息完成真实联调。 |
 | A07 JetStream | 本机真实 NATS Server 2.11.9。测试先取一条且不 ACK，再启动 Runtime，确认 broker 重投，最终输出三个唯一 ID。 |  |
-| A08 插件 | 仓库外 Python Source 与 Sink 在 CLI 和 Embedded 均运行，切换宿主并复用状态目录后保持三条输出。覆盖版本不兼容、非法 JSON-RPC、握手超时和异常进程恢复。独立 Rust 项目从 `bowero-runtime` 源码包接入原生 Source、Processor 和 Sink，核验两个 Source 实例独立、转换和过滤结果一致、重启后两处目的地均无重复。源码包包含项目许可证。 |  |
+| A08 插件 | 仓库外 Python Source 与 Sink 在 CLI 和 Embedded 均运行，切换宿主并复用状态目录后保持三条输出。覆盖版本不兼容、非法 JSON-RPC、握手超时和异常进程恢复。独立 Rust 项目从 `bowero-runtime` 源码包接入原生 Source、Processor 和 Sink，核验两个 Source 实例独立、转换和过滤结果一致、重启后两处目的地均无重复。另用含许可证的同版源码包构建 16 行独立宿主，实测处理三条记录、响应 Ctrl+C 正常关闭、CLI 复用同一状态后无重复。 |  |
 | A09 平台发布包 | macOS arm64 和 Linux x86_64 的 Runtime 与官方插件归档通过 SHA-256 校验。两平台各通过 29 项自动测试，Linux 在断网 Debian 12 x86_64 容器用 Rust 1.89 验证。归档分别包含 267 和 263 项 Cargo 依赖的许可证和声明索引。双平台 workflow 通过 actionlint。 | 公开候选版本的 GitHub 托管 CI 运行记录与发布下载验收。 |
-| A10 开发者试用 | 两平台发行包均包含 Quickstart 和可改写的外部插件模板，已独立解包复验。 | 记录三位开发者的首条数据、插件接入和七天复用结果。 |
+| A10 开发者试用 | 两平台发行包均包含 Quickstart 和可改写的外部插件模板。macOS 上从干净解包目录按 Quickstart 读取首条记录，将外部 Source 改为输出大写标题，两个 SQLite 目的地各收到三条记录。 | 记录三位开发者的首条数据、插件接入和七天复用结果。 |
 | A11 双 SDK | Go 和 Node.js 各自驱动真实 Standalone 与外部插件。覆盖重复启停、鉴权、取消、两个目的地中的三条记录和 SQLite 核对。另在 Go 1.23.12 与 Node.js 22 验证。 |  |
 | A12 Gmail | 本地模拟 Google OAuth 和 Gmail API，覆盖令牌刷新、首次导入、停机收件后从原游标恢复增量、失效游标重新扫描并去重，以及授权撤销。交互式用例已编译，可在复用状态切换部署形态时检查 checkpoint 推进，并用独立插件扫描比较两封标记邮件。 | 用专用 Gmail Inbox、真实 OAuth 与测试邮件执行交互式用例。 |
 | A13 公开安装 | `scripts/verify-public-sdks.py --candidate-ref` 从浅克隆的同一提交制作两种候选包。仓库外 Go 项目通过本地文件代理装入 `v0.1.0`，Node.js 项目用 npm 从 tarball 安装 `@bowero/sdk@0.1.0`。两包都含许可证，公开 TypeScript 声明此前通过 strict 编译。macOS arm64 和断网 Linux x86_64 均用 Go 1.23.12、Node.js 22 实测，两套 SDK 分别驱动解包的 Runtime 向两个目的地各写入三条记录。保留的 npm tarball 通过 SHA-256 校验和离线发布预演。 | 按批准的版本和 npm 包名公开发布，再从 Go Module Proxy 和 npm Registry 安装并运行同样的用例。 |
@@ -29,4 +29,8 @@
 2. Python 可用后，从打开外部 Source 模板开始计时。参与者修改模板的输出逻辑，在 SQLite 中读到对应结果时结束。记录耗时和卡点。
 3. 从首次成功起跟踪七天，记录第二条 Pipeline、第二种来源或嵌入宿主中的一次真实复用。按[产品规格](product-spec.md)报告达标人数，并保存与参与者原有方案的比较。
 
-试用记录使用匿名编号、候选版本、环境、三项结果与主要卡点。真实联调和试用记录保留脱敏后的复验信息。
+每位参与者留一行记录。计时从依赖就绪后开始，各项同时记录是否求助。首条数据和插件改写分别按 5 分钟、15 分钟统计独立完成人数，七天复用记录可复核的一次实际运行。 [产品规格](product-spec.md)
+
+| 匿名编号 | 候选版本与平台 | 首条数据耗时及是否求助 | 插件改写耗时及是否求助 | 七天内复用场景和日期 | 原有方案与主要卡点 |
+| --- | --- | --- | --- | --- | --- |
+|  |  |  |  |  |  |

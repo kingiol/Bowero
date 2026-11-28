@@ -69,6 +69,37 @@ diff -u "$demo_dir/standalone.records" "$demo_dir/embedded.records"
 
 预期是两个数据库各有 3 条，两个 JSONL 文件各有 3 个完整且可解析的记录，`diff` 无差异。复用原 Standalone 状态目录再次运行，应保持 3 条 SQLite 记录和 3 行 JSONL，因为这些投递均已确认。独立新运行生成的采集时间允许不同。
 
+### 在独立 Rust 应用中嵌入
+
+用 `cargo package --locked -p bowero-runtime` 生成 `bowero-runtime-0.1.0.crate`。解包到独立应用根目录，在应用的 `Cargo.toml` 中加入以下依赖，并将离线样例的 `pipeline.yaml` 和 `input.jsonl` 复制到应用根目录。
+
+```toml
+[dependencies]
+bowero-runtime = { path = "./bowero-runtime-0.1.0" }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal"] }
+```
+
+将以下内容保存为 `src/main.rs`。运行 `cargo run` 后，用另一个终端查询 `output/activity.db`，预期有三条记录。按 Ctrl+C 等待 Runtime 停止，再复用同一 `.state` 重启，记录数仍为三。
+
+```rust
+use bowero_runtime::{LoadedPipeline, Registry, Runtime};
+
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let pipeline = LoadedPipeline::load("pipeline.yaml", Registry::default())?;
+    let runtime = Runtime::open(pipeline, ".state")?;
+    runtime.start(false).await?;
+    tokio::select! {
+        result = runtime.wait() => result?,
+        signal = tokio::signal::ctrl_c() => {
+            signal?;
+            runtime.shutdown().await?;
+        }
+    }
+    Ok(())
+}
+```
+
 ### 在 macOS 上断点调试
 
 用 Debug 构建和一份全新的离线样例启动 LLDB。已有状态可能已经处理完样例，换一份临时目录可以稳定触发第一条记录的受理。
