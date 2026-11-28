@@ -63,6 +63,13 @@ jobs:
           ./bowero run my-plugin/pipeline.yaml --once --state-dir plugin-state
           test "$(sqlite3 my-plugin/output/activity.db 'SELECT count(*) FROM records')" -eq 3
           test "$(sqlite3 my-plugin/output/plugin.db 'SELECT count(*) FROM output')" -eq 3
+      - name: Verify separately packaged official Sources
+        run: |
+          cargo build --locked --release -p bowero-runtime --example embedded
+          scripts/package-source-plugins.sh
+          bash scripts/verify-source-packages.sh \
+            "dist/bowero-0.1.0-${{ matrix.target }}.tar.gz" \
+            target/release/examples/embedded
       - uses: actions/upload-artifact@v7
         with:
           name: bowero-${{ matrix.target }}

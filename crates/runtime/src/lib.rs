@@ -11,3 +11,4 @@ pub use components::{
 };
 pub use engine::{LoadedPipeline, Phase, Runtime, Status, Transition, retry_delivery};
 pub use model::{DataRecord, Error, InputRecord, Kind, Result, SourceRef};
+pub use plugins::run_source_plugin;

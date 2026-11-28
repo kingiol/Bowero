@@ -1,0 +1,12 @@
+type: local_jsonl
+version: 0.1.0
+role: source
+protocol_version: 2
+entry: ./bowero-source-plugin
+args: [local_jsonl]
+finite: true
+config_fields:
+  path:
+    type: string
+    required: true
+input_path_fields: [path]

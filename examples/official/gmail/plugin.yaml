@@ -1,0 +1,13 @@
+type: gmail
+version: 0.1.0
+role: source
+protocol_version: 2
+entry: ./bowero-source-plugin
+args: [gmail]
+config_fields:
+  account: {type: string, required: true}
+  credentials_file: {type: string, required: true}
+  poll_interval_seconds: {type: integer}
+  initial_sync_days: {type: integer}
+secret_fields: [account]
+input_path_fields: [credentials_file]

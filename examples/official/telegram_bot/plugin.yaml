@@ -1,0 +1,10 @@
+type: telegram_bot
+version: 0.1.0
+role: source
+protocol_version: 2
+entry: ./bowero-source-plugin
+args: [telegram_bot]
+config_fields:
+  token: {type: string, required: true}
+  poll_timeout_seconds: {type: integer}
+secret_fields: [token]

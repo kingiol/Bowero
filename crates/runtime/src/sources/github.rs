@@ -214,16 +214,18 @@ mod tests {
         let mock = tokio::spawn(async move { axum::serve(listener, server).await.unwrap() });
         let directory = tempfile::tempdir().unwrap();
         let state = Arc::new(State::open(directory.path(), Limits::default()).unwrap());
-        let context = SourceContext {
-            state: state.clone(),
-            cancel: CancellationToken::new(),
-            pipeline: "github".into(),
-            instance: "issues".into(),
-            plugin: "github_issues".into(),
-            once: false,
-            sinks: vec!["db".into()].into(),
-            processors: Vec::new().into(),
-        };
+        let context = SourceContext::local(
+            CancellationToken::new(),
+            false,
+            crate::components::LocalSourceContext {
+                state: state.clone(),
+                pipeline: "github".into(),
+                instance: "issues".into(),
+                plugin: "github_issues".into(),
+                sinks: vec!["db".into()].into(),
+                processors: Vec::new().into(),
+            },
+        );
         let source = GitHub {
             url,
             token: None,

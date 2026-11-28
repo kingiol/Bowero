@@ -26,6 +26,8 @@
 
 首次使用从一个离线 JSONL → JSONL + SQLite 示例开始。开发者确认输出后，可以在同一配置中替换内置或外部组件，再嵌入 Rust 应用，或从 Go、Node.js 调用独立 Runtime。插件开发者可以在仓库外实现 Source 或 Sink，通过清单配置可执行路径。外部插件权限取决于宿主进程及部署环境。Studio 阶段把运行状态、记录出处和导出入口放在同一视图。
 
+M1 首发覆盖九类上游，每类至少一个可运行的官方 Source，并提供可独立安装的插件形态。开发者保留现有内置配置，也可按 Pipeline 安装和选择官方插件。第三方插件的发现与目录属于 Connector Ecosystem。 [M1 来源清单](runtime-spec.md#来源与目的地)
+
 ```text
 +------------------------------------------------------------------+
 | Pipelines  /  Personal activity                    [Stop] [Export] |

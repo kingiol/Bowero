@@ -48,8 +48,9 @@ Rust app --> Embedded SDK --------------------------> Shared Runtime
 - Runtime 持有配置、组件工厂、生命周期、数据处理和交付状态。Rust 宿主与 CLI 通过共享接口调用它。
 - Go 与 Node.js SDK 管理 Standalone 已加载的 Pipeline，提供带类型的启停、状态和错误。数据经用户配置的 Sink 交付。历史查询与实时订阅在 M3 交付。
 - 插件是一等配置组件。内置、原生注册和外部组件走同一个注册与校验入口，共用记录、交付、状态和生命周期契约。Rust 原生支持 Source、Processor、Sink。跨进程协议 v1 支持 Source、Sink，任意能执行该协议的语言均可实现示例。
+- M1 Official Source 复用现有外部 Host，独立插件包带可执行文件与清单。适配器共用采集逻辑。主 Runtime 持有 SQLite 状态，向需要上游响应的插件返回逐条持久受理结果。既有 v1 插件继续走原有接口。
 - 插件协议与控制 API 各有独立版本。契约字段集中定义在运行时规格，`protocol/` 保存两边共用的请求、响应和错误样本。Rust 内部类型或状态表的变更通过公共契约兼容性验证。
 
-M1a 建立两条离线路径，内置 Source 与 Sink 跑通后，再用同一 Runtime 跑一个外部 Source 与 Sink。M1b 完成可靠交付、五个真实来源和本机控制 API。M1c 签收插件故障矩阵、Go SDK 和 Node.js SDK，并执行公开发布与安装验收。
+M1a 验证内置与外部组件的离线运行。M1b 完成可靠交付、五个真实上游和本机控制 API。M1c 扩展到九类来源，验收独立官方插件、Go SDK 和 Node.js SDK，并执行公开发布与安装验证。
 
 [运行时规格](runtime-spec.md) · [M1 实施与验收](m1-execution.md)

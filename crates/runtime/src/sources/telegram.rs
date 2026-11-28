@@ -174,16 +174,18 @@ mod tests {
             )
             .unwrap(),
         );
-        let context = SourceContext {
-            state: state.clone(),
-            cancel: CancellationToken::new(),
-            pipeline: "telegram".into(),
-            instance: "source".into(),
-            plugin: "telegram_bot".into(),
-            once: false,
-            sinks: vec!["db".into()].into(),
-            processors: Vec::new().into(),
-        };
+        let context = SourceContext::local(
+            CancellationToken::new(),
+            false,
+            crate::components::LocalSourceContext {
+                state: state.clone(),
+                pipeline: "telegram".into(),
+                instance: "source".into(),
+                plugin: "telegram_bot".into(),
+                sinks: vec!["db".into()].into(),
+                processors: Vec::new().into(),
+            },
+        );
         let cancel = context.cancel.clone();
         let mut source = Telegram {
             url,

@@ -33,3 +33,5 @@ cargo test --locked -p bowero --test live_connectors gmail -- --ignored --exact 
 ```
 
 Follow each prompt to send an email with the printed subject. Confirm each message is visible in the test Inbox before pressing Enter. The test keeps the runtime stopped while the second email arrives, then starts it with the previous checkpoint. It checks that the checkpoint advances and both test emails still appear once after a further restart.
+
+Run `official_gmail` instead of `gmail` to switch from built-in to the official plugin after the first email, then switch back. A separate plugin run checks that the same two messages have equal records.

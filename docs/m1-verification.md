@@ -1,6 +1,6 @@
 # M1 实施与验收记录
 
-当前候选版为 `0.1.0`。记录区分本机实测、模拟上游和待执行的外部验收。完整通过条件见 [M1 实施与验收](m1-execution.md)。
+目标发布版为 `0.1.0`。九种官方 Source 已进入本地候选。下表记录已取得的证据和各项尚待完成的发布验收。完整通过条件见 [M1 实施与验收](m1-execution.md)。
 
 | 验收 | 当前证据 | 后续证据 |
 | --- | --- | --- |
@@ -8,15 +8,20 @@
 | A02 受理事务边界 | 子进程在受理前、提交后分别被终止。重开 SQLite 检查 checkpoint 和待投递记录。事务故障以 SQLite 触发器验证回滚。 | 实际 Gmail 与 Telegram 的来源侧恢复另见 A06、A12。 |
 | A03 目的地恢复 | JSONL 损坏触发独立失败，SQLite 正常提交。修复与重试只补 JSONL。模拟写入成功未记录台账时，JSONL 可重复同 ID。真实外部 Sink 在写入后、返回 ACK 前被强停，重启得到三条唯一结果。 |  |
 | A04 容量保护 | 小容量状态库与 Webhook 同时验证回压、`503` / `Retry-After`、重复请求确认和容量恢复。持久化失败测试验证 checkpoint 不推进。 |  |
-| A05 配置与状态锁 | 真实 CLI 验证输出路径冲突、缺少凭据、状态目录争用和带积压时变更目的地。另覆盖 Pipeline 文件相同但输出软链接改指、插件清单变更，以及输入输出共用硬链接。用旧 Linux 候选生成积压后，新候选保留账本并恢复投递。插件与 SDK 错误使用脱敏码。 |  |
+| A05 配置与状态锁 | 真实 CLI 验证输出路径冲突、缺少凭据、状态目录争用和带积压时变更目的地。回归测试保留一个锁文件描述符副本，确认 Runtime 关闭 SQLite 后仍能立即重新打开状态。另覆盖 Pipeline 文件相同但输出软链接改指、插件清单变更，以及输入输出共用硬链接。用旧 Linux 候选生成积压后，新候选保留账本并恢复投递。插件与 SDK 错误使用脱敏码。 |  |
 | A06 Telegram、GitHub、Webhook | 已从真实 GitHub 公共仓库读取 Issue，测试出口匿名配额受限，使用本机已授权 GitHub CLI 凭据复测通过。分页模拟确认限流后继续重试同一页并过滤 PR。真实本机 Webhook 覆盖 401、400、202 和 409。Telegram 的 offset 边界由模拟 Bot API 验证。 | 使用专用 Telegram Bot 和测试消息完成真实联调。 |
 | A07 JetStream | 本机真实 NATS Server 2.11.9。测试先取一条且不 ACK，再启动 Runtime，确认 broker 重投，最终输出三个唯一 ID。 |  |
 | A08 插件 | 仓库外 Python Source 与 Sink 在 CLI 和 Embedded 均运行，切换宿主并复用状态目录后保持三条输出。覆盖版本不兼容、非法 JSON-RPC、握手超时和异常进程恢复。独立 Rust 项目从 `bowero-runtime` 源码包接入原生 Source、Processor 和 Sink，核验两个 Source 实例独立、转换和过滤结果一致、重启后两处目的地均无重复。源码包包含项目许可证。 |  |
-| A09 平台发布包 | macOS arm64 和 Linux x86_64 归档通过 SHA-256 校验。两平台从新解包目录运行 Quickstart，离线重跑仍为三条记录，修改过的包内插件向两个目的地各写入三条转换后的记录。Linux 在 Debian 12 x86_64 断网容器验证。既有可执行文件重新打包后字节一致，两份归档各包含 212 项 Cargo 依赖的许可证和声明索引。两平台各有 22 项测试通过，双平台 workflow 通过 actionlint。 | 公开候选版本的 GitHub 托管 CI 运行记录与发布下载验收。 |
+| A09 平台发布包 | macOS arm64 和 Linux x86_64 的 Runtime 与官方插件归档通过 SHA-256 校验。两平台各通过 29 项自动测试，Linux 在断网 Debian 12 x86_64 容器用 Rust 1.89 验证。归档分别包含 267 和 263 项 Cargo 依赖的许可证和声明索引。双平台 workflow 通过 actionlint。 | 公开候选版本的 GitHub 托管 CI 运行记录与发布下载验收。 |
 | A10 开发者试用 | 两平台发行包均包含 Quickstart 和可改写的外部插件模板，已独立解包复验。 | 记录三位开发者的首条数据、插件接入和七天复用结果。 |
 | A11 双 SDK | Go 和 Node.js 各自驱动真实 Standalone 与外部插件。覆盖重复启停、鉴权、取消、两个目的地中的三条记录和 SQLite 核对。另在 Go 1.23.12 与 Node.js 22 验证。 |  |
-| A12 Gmail | 本地模拟 Google OAuth 和 Gmail API，覆盖令牌刷新、首次导入、停机收件后从原游标恢复增量、失效游标重新扫描并去重，以及授权撤销。交互式真实联调用例只有在操作者确认第二封邮件已进入 Inbox 后才重启 Runtime，并检查 checkpoint 推进和再次重启后的记录唯一性。 | 用专用 Gmail Inbox、真实 OAuth 与测试邮件执行交互式用例。 |
+| A12 Gmail | 本地模拟 Google OAuth 和 Gmail API，覆盖令牌刷新、首次导入、停机收件后从原游标恢复增量、失效游标重新扫描并去重，以及授权撤销。交互式用例已编译，可在复用状态切换部署形态时检查 checkpoint 推进，并用独立插件扫描比较两封标记邮件。 | 用专用 Gmail Inbox、真实 OAuth 与测试邮件执行交互式用例。 |
 | A13 公开安装 | 仓库外 Go 项目按 `v0.1.0` 从隔离的本地 Git 仓库解析 `sdks/go/v0.1.0`，下载的 module ZIP 包含项目许可证。独立 Node.js 项目安装 npm 候选 tarball，公开类型声明通过 TypeScript strict 编译。两套按版本安装的候选包均驱动 Runtime 向两个目的地各写入三条记录。公开安装脚本位于 `scripts/verify-public-sdks.py`。 | 按批准的版本和 npm 包名公开发布，再从 Go Module Proxy 和 npm Registry 安装并运行同样的用例。 |
+| A14 HTTP JSON Poller | 从独立目录加载官方插件并连接本机 HTTP 服务。同 ID 同内容不重复，同 ID 变更产生新版本，实测 `429`、请求超时、恢复和重启。 | 从公开安装包复验。 |
+| A15 PostgreSQL | 用真实 PostgreSQL 17 和专用只读账号测试五行、每页两行。注入第三行受理失败，重跑取得全部五行，后续重跑无重复。变更一行产生一个新版本，拒绝无 SELECT 权限的表。 | 从公开安装包复验。 |
+| A16 S3 兼容对象存储 | 用真实 RustFS 1.0.0 测试跨页列举、prefix 边界、中途写入失败后恢复、同对象新内容及无效凭据。仅允许列举和读取的 STS 凭据成功读取两条记录，写入测试被拒绝。用 macOS 安装包验证同一内容的两个显式对象版本均保留原始版本 ID。 | 从公开安装包复验。 |
+| A17 官方 Source 插件 | macOS arm64 和 Linux x86_64 各九个包通过版本、SHA-256、许可文件和配置校验。两平台用 CLI 与预构建 Rust Embedded 宿主分别运行独立解包的 JSONL、Webhook、HTTP JSON Poller、PostgreSQL、S3、GitHub Issues 和 JetStream。JSONL、Webhook、GitHub Issues、JetStream 已实测双向切换。真实 GitHub 完整扫描的记录 ID、来源与载荷一致。JetStream 复用同一 durable consumer 切换后继续接收，五条记录与独立重放一致。 | 两平台从公开地址安装。Gmail 和 Telegram 用专用测试账号复验两种宿主和两种部署形态。 |
+| A18 官方插件持久确认 | 官方 Webhook 经 SQLite 写失败和 10,000 条队列上限验证 `503` 和 `Retry-After`，容量恢复后原请求可重试。在提交前、持久受理后且响应前分别断连，随后重发同一 `Idempotency-Key`，SQLite 中只有一条记录。官方 JetStream 在真实 NATS 2.11.9 的相同受理窗口断连，broker 重投后仍有三个唯一 ID。现有 v1 第三方插件回归通过。 | 在公开安装包上复验。 |
 
 ## A10 试用记录
 

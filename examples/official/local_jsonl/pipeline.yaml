@@ -1,0 +1,15 @@
+version: 1
+id: activity
+sources:
+  local_fixture:
+    type: external
+    manifest: ./plugin.yaml
+    config:
+      path: ./input.jsonl
+sinks:
+  archive:
+    type: jsonl
+    path: ./output/activity.jsonl
+  database:
+    type: sqlite
+    path: ./output/activity.db

@@ -1,0 +1,10 @@
+version: 1
+id: telegram_example
+sources:
+  messages:
+    type: external
+    manifest: ./plugin.yaml
+    config:
+      token: "${secret:BOWERO_TELEGRAM_BOT_TOKEN}"
+sinks:
+  database: {type: sqlite, path: ./output/telegram.db}

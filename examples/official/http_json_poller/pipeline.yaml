@@ -1,0 +1,16 @@
+version: 1
+id: http_json_example
+sources:
+  api:
+    type: external
+    manifest: ./plugin.yaml
+    config:
+      url: http://127.0.0.1:8800/items
+      items_pointer: /items
+      id_pointer: /id
+      poll_interval_seconds: 2
+      timeout_seconds: 5
+sinks:
+  database:
+    type: sqlite
+    path: ./output/activity.db

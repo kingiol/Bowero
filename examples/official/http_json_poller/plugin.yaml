@@ -1,0 +1,14 @@
+type: http_json_poller
+version: 0.1.0
+role: source
+protocol_version: 2
+entry: ./bowero-source-plugin
+args: [http_json_poller]
+config_fields:
+  url: {type: string, required: true}
+  id_pointer: {type: string, required: true}
+  items_pointer: {type: string}
+  token: {type: string}
+  poll_interval_seconds: {type: integer}
+  timeout_seconds: {type: integer}
+secret_fields: [token]

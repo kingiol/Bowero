@@ -1,0 +1,16 @@
+type: s3_jsonl
+version: 0.1.0
+role: source
+protocol_version: 2
+entry: ./bowero-source-plugin
+args: [s3_jsonl]
+finite: true
+config_fields:
+  bucket: {type: string, required: true}
+  prefix: {type: string, required: true}
+  endpoint: {type: string}
+  region: {type: string}
+  access_key_id: {type: string, required: true}
+  secret_access_key: {type: string, required: true}
+  session_token: {type: string}
+secret_fields: [access_key_id, secret_access_key, session_token]

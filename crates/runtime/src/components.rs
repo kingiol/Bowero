@@ -227,31 +227,78 @@ fn instantiate<T>(
 
 #[derive(Clone)]
 pub struct SourceContext {
-    pub(crate) state: Arc<State>,
     pub(crate) cancel: CancellationToken,
+    once: bool,
+    backend: SourceBackend,
+}
+
+#[derive(Clone)]
+enum SourceBackend {
+    Local(Arc<LocalSourceContext>),
+    Plugin(Arc<plugins::SourceConnection>),
+}
+
+pub(crate) struct LocalSourceContext {
+    pub(crate) state: Arc<State>,
     pub(crate) pipeline: String,
     pub(crate) instance: String,
     pub(crate) plugin: String,
-    pub(crate) once: bool,
     pub(crate) sinks: Arc<[String]>,
     pub(crate) processors: Arc<[Arc<dyn Processor>]>,
 }
 
 impl SourceContext {
+    pub(crate) fn local(cancel: CancellationToken, once: bool, local: LocalSourceContext) -> Self {
+        Self {
+            cancel,
+            once,
+            backend: SourceBackend::Local(Arc::new(local)),
+        }
+    }
+
+    pub(crate) fn plugin(
+        cancel: CancellationToken,
+        once: bool,
+        connection: Arc<plugins::SourceConnection>,
+    ) -> Self {
+        Self {
+            cancel,
+            once,
+            backend: SourceBackend::Plugin(connection),
+        }
+    }
+
     pub fn cancellation(&self) -> &CancellationToken {
         &self.cancel
     }
 
+    pub(crate) fn is_once(&self) -> bool {
+        self.once
+    }
+
     pub fn cursor(&self) -> Result<Option<Value>> {
-        self.state.cursor(&self.instance)
+        match &self.backend {
+            SourceBackend::Local(local) => local.state.cursor(&local.instance),
+            SourceBackend::Plugin(connection) => connection.call("source.cursor", Value::Null),
+        }
     }
 
     pub fn checkpoint(&self, cursor: &Value) -> Result<()> {
-        self.state.checkpoint(&self.instance, cursor)
+        match &self.backend {
+            SourceBackend::Local(local) => local.state.checkpoint(&local.instance, cursor),
+            SourceBackend::Plugin(connection) => {
+                connection.call("source.checkpoint", cursor.clone())
+            }
+        }
     }
 
     pub fn report(&self, error_code: Option<&str>) -> Result<()> {
-        self.state.source_error(&self.instance, error_code)
+        match &self.backend {
+            SourceBackend::Local(local) => local.state.source_error(&local.instance, error_code),
+            SourceBackend::Plugin(connection) => {
+                connection.call("source.report", json!(error_code))
+            }
+        }
     }
 
     pub fn try_accept(&self, input: InputRecord, cursor: Option<&Value>) -> Result<()> {
@@ -265,18 +312,25 @@ impl SourceContext {
                 "Missing or invalid source ID or record type",
             ));
         }
+        let local = match &self.backend {
+            SourceBackend::Local(local) => local,
+            SourceBackend::Plugin(connection) => {
+                return connection
+                    .call("source.accept", json!({"record": input, "cursor": cursor}));
+            }
+        };
         let fingerprint = digest_json(&input);
-        self.state.accept(
-            DataRecord::from_input(&self.pipeline, &self.instance, &self.plugin, input),
+        local.state.accept(
+            DataRecord::from_input(&local.pipeline, &local.instance, &local.plugin, input),
             &fingerprint,
             cursor,
-            &self.sinks,
+            &local.sinks,
             |original| {
-                if self.processors.is_empty() {
+                if local.processors.is_empty() {
                     return Ok(Some(original));
                 }
                 let mut current = original.clone();
-                for processor in self.processors.iter() {
+                for processor in local.processors.iter() {
                     let Some(next) = processor.process(current)? else {
                         return Ok(None);
                     };
@@ -300,12 +354,7 @@ impl SourceContext {
             }
             match self.try_accept(input.clone(), cursor) {
                 Err(error) if error.code == "capacity_reached" => {
-                    if self.once && !self.state.has_pending()? {
-                        return Err(Error::new(
-                            "delivery_failed",
-                            "Queue is full of deliveries requiring attention",
-                        ));
-                    }
+                    self.check_full_run_once()?;
                     self.wait(Duration::from_millis(100)).await
                 }
                 result => return result,
@@ -321,13 +370,38 @@ impl SourceContext {
     }
 
     pub(crate) async fn wait_for_capacity(&self) -> Result<()> {
-        while !self.state.has_capacity()? {
+        while !self.has_capacity()? {
             if self.cancel.is_cancelled() {
                 return Err(Error::new("stopped", "Pipeline stopped"));
             }
+            self.check_full_run_once()?;
             self.wait(Duration::from_millis(100)).await;
         }
         Ok(())
+    }
+
+    fn check_full_run_once(&self) -> Result<()> {
+        if self.once && !self.has_pending()? {
+            return Err(Error::new(
+                "delivery_failed",
+                "Queue is full of deliveries requiring attention",
+            ));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn has_capacity(&self) -> Result<bool> {
+        match &self.backend {
+            SourceBackend::Local(local) => local.state.has_capacity(),
+            SourceBackend::Plugin(connection) => connection.call("source.capacity", Value::Null),
+        }
+    }
+
+    pub(crate) fn has_pending(&self) -> Result<bool> {
+        match &self.backend {
+            SourceBackend::Local(local) => local.state.has_pending(),
+            SourceBackend::Plugin(connection) => connection.call("source.pending", Value::Null),
+        }
     }
 }
 
@@ -575,5 +649,59 @@ fn sink_io() -> SinkFailure {
     SinkFailure {
         code: "sink_io",
         retryable: true,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::state::Limits;
+
+    #[tokio::test]
+    async fn finite_source_fails_when_only_deliveries_requiring_attention_fill_the_queue() {
+        let directory = tempfile::tempdir().unwrap();
+        let state = Arc::new(
+            State::open(
+                directory.path(),
+                Limits {
+                    records: 1,
+                    bytes: 4096,
+                },
+            )
+            .unwrap(),
+        );
+        let context = SourceContext::local(
+            CancellationToken::new(),
+            true,
+            LocalSourceContext {
+                state: state.clone(),
+                pipeline: "fixture".into(),
+                instance: "input".into(),
+                plugin: "fixture".into(),
+                sinks: vec!["db".into()].into(),
+                processors: Vec::new().into(),
+            },
+        );
+        context
+            .try_accept(
+                InputRecord {
+                    external_id: "1".into(),
+                    kind: Kind::Snapshot,
+                    data_type: "fixture.v1".into(),
+                    occurred_at: None,
+                    payload: Value::Null,
+                    attributes: BTreeMap::new(),
+                },
+                None,
+            )
+            .unwrap();
+        let delivery = state.next("db").unwrap().unwrap();
+        state
+            .settle(&delivery, Some(("invalid_sink", false)))
+            .unwrap();
+        let result = tokio::time::timeout(Duration::from_secs(1), context.wait_for_capacity())
+            .await
+            .unwrap();
+        assert_eq!(result.unwrap_err().code, "delivery_failed");
     }
 }

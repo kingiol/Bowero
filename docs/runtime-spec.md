@@ -39,15 +39,34 @@ Go SDK 提供 `Status(ctx)`、`Start(ctx)`、`Stop(ctx)`。Node.js SDK 提供 `s
 
 ## 来源与目的地
 
-| 分类 | 首期组件 | 边界和确认策略 |
+| 来源类别 | 当前内置 Source Type | 边界和确认策略 |
 | --- | --- | --- |
-| Message | `telegram_bot` | Bot API long polling。按返回顺序受理，只有前序批次全部受理后，才以对应更高 offset 确认。重启时，已保存超过 24 小时的 offset 按过期处理，从平台当前待收记录重新开始。测试机器人用一个消费者。覆盖 Bot 可接收的更新及其中的附件元数据。 [Telegram Bot API](https://core.telegram.org/bots/api#getupdates) |
-| Connector | `github_issues` | 一个公开仓库的 Issues 定期分页读取，过滤 PR，使用 `issue.id` 与所选稳定业务字段哈希区分内容版本。用于初始读取和周期刷新，遇限流按响应提示退避。实时变更、删除追踪和完整历史由单独连接器设计处理。 [GitHub Issues REST API](https://docs.github.com/en/rest/issues/issues#list-repository-issues) |
-| Connector | `gmail` | 单实例读取一个经过 OAuth 授权的 Gmail Inbox。支持近期邮件初始导入、history 增量同步与重启恢复。产出 `communication.email.v1` 记录。 |
-| Event Source | `http_webhook` | loopback 输入，要求配置的 Bearer token 和请求 `Idempotency-Key`。持久受理或同内容重发返回 `202`，同键异内容返回 `409`，容量不足返回 `503` 和 `Retry-After`。坏输入返回 `400`，未授权返回 `401`，超限返回 `413`。发送端负责对可重试失败用原 ID 重发。 |
-| Event Infrastructure | `nats_jetstream` | 使用预置 stream 与 durable pull consumer、显式 ACK。以 source instance 和 stream sequence 去重，持久受理后 ACK，重复投递仍可 ACK。重建 stream 后使用新 source instance。上游保留期限纳入恢复窗口。 [NATS JetStream Pull Consumers](https://docs.nats.io/learn/jetstream/pull-consumers) |
-| Local | `local_jsonl` | 离线基线与本地实例，导入固定的 UTF-8 JSONL 快照。版本用文件内容哈希标识，以哈希与行号识别记录，受理后更新读取进度。输入变化时重新导入新快照。 |
-| Custom | `external` | 在独立目录中开发 Python Source 和 Sink，各提供一个示例，通过同一协议使用。原生注册也开放给 Rust 组件。 |
+| 即时消息 | `telegram_bot` | Bot API long polling。按返回顺序受理，只有前序批次全部受理后，才以对应更高 offset 确认。重启时，已保存超过 24 小时的 offset 按过期处理，从平台当前待收记录重新开始。测试机器人用一个消费者。覆盖 Bot 可接收的更新及其中的附件元数据。 [Telegram Bot API](https://core.telegram.org/bots/api#getupdates) |
+| 业务 SaaS | `github_issues` | 一个公开仓库的 Issues 定期分页读取，过滤 PR，使用 `issue.id` 与所选稳定业务字段哈希区分内容版本。用于初始读取和周期刷新，遇限流按响应提示退避。实时变更、删除追踪和完整历史由单独连接器设计处理。 [GitHub Issues REST API](https://docs.github.com/en/rest/issues/issues#list-repository-issues) |
+| 邮箱 | `gmail` | 单实例读取一个经过 OAuth 授权的 Gmail Inbox。支持近期邮件初始导入、history 增量同步与重启恢复。产出 `communication.email.v1` 记录。 |
+| HTTP 推送 | `http_webhook` | loopback 输入，要求配置的 Bearer token 和请求 `Idempotency-Key`。持久受理或同内容重发返回 `202`，同键异内容返回 `409`，容量不足返回 `503` 和 `Retry-After`。坏输入返回 `400`，未授权返回 `401`，超限返回 `413`。发送端负责对可重试失败用原 ID 重发。 |
+| 消息队列与事件流 | `nats_jetstream` | 使用预置 stream 与 durable pull consumer、显式 ACK。以 Source Instance 和 stream sequence 去重，持久受理后 ACK，重复投递仍可 ACK。重建 stream 后使用新 Source Instance。上游保留期限纳入恢复窗口。 [NATS JetStream Pull Consumers](https://docs.nats.io/learn/jetstream/pull-consumers) |
+| 本地文件 | `local_jsonl` | 离线基线与本地实例，导入固定的 UTF-8 JSONL 快照。版本用文件内容哈希标识，以哈希与行号识别记录，受理后更新读取进度。输入变化时重新导入新快照。 |
+
+Pipeline 用 `type: external` 加载 Source 插件清单。仓库提供可独立运行的协议 v1 Python 示例和协议 v2 官方 Source。Rust 宿主也能直接注册原生 Source。 [插件协议](../protocol/README.md) · [Bowero 词汇表](../GLOSSARY.md)
+
+### M1 首发新增来源
+
+M1 首发必须覆盖九个来源类别，每类至少有一个可运行的 Source。下列三个新增 Source 作为官方插件交付，每个都配运行示例、重启恢复与去重验收。
+
+| 来源类别 | 首发 Source | 首个可交付范围 |
+| --- | --- | --- |
+| 通用 HTTP API 拉取 | HTTP JSON Poller | 定时 GET 配置的端点并从 JSON 列表提取记录。按稳定业务 ID 和内容版本去重。处理超时与限流，失败后可以重试。 |
+| 关系数据库 | PostgreSQL | 用只读账号对指定表或视图按唯一键排序，执行分页快照。用主键和行内容版本去重，中断重跑可重扫快照。实时 CDC 单独设计。 |
+| 对象存储 | S3 兼容对象存储 | 按 bucket 和 prefix 分页列举并读取 JSONL 对象。按对象键、内容版本和行号去重，续跑时可以重读已处理对象。 |
+
+### M1 官方 Source 的独立部署
+
+首发的九种 Source 都提供可独立安装的官方插件。六个现有内置 Source 保留原配置入口，并提供等价插件形态。插件由带版本的可执行文件和清单分发。用户解包后通过 Pipeline 引用清单加载到 CLI 或 Rust Embedded。两种形态共用采集逻辑和数据契约，由主 Runtime 管理受理、checkpoint 和待投递记录。每个包声明平台、兼容的 Runtime、协议版本及所需凭据。
+
+1. 先用 `local_jsonl` 验证双形态。两种模式读同一快照应得到相同的 Source Type、记录 ID、载荷和 cursor。中断后各自可续跑。切换同一个 Source Instance 时先停止并排空待投递记录，再用既有状态续跑。
+2. 拉取型代表 Source 优先复用现有游标协议。用分页失败、上游限流和两个独立 Source Instance 验证恢复与隔离。
+3. Webhook 和 JetStream 的插件通过握手协商使用逐条持久受理结果，结果与提交的记录关联。Webhook 在主 Runtime 持久受理后返回 `202`，保留原有冲突、鉴权和回压响应。JetStream 在主 Runtime 持久受理后 ACK，未确认时由 broker 重投。保留既有第三方协议 v1 插件的兼容性。
 
 内置 `jsonl` Sink 逐条追加完整记录，写入并同步成功后确认，允许重放造成同 ID 多行。启动时在独占锁下校验末尾，恢复可识别的未完成尾行。已结束但无法解析的记录视为文件损坏，暂停写入并报错。创建新输出文件后同步所在目录。内置 `sqlite` Sink 存一张 `records` 表，`id TEXT PRIMARY KEY`，同时保存 `source_instance_id`、`kind`、`data_type`、`ingested_at` 与完整 `record_json`。对同 ID 重放保持已有记录。两个 Sink 的业务输出独立于内部状态数据库。
 

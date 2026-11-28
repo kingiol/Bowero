@@ -14,6 +14,20 @@ sqlite3 examples/offline/output/activity.db 'SELECT count(*) FROM records;'
 
 再次运行同一条命令并保留 `.state/offline`，总行数仍为 `3`。对应的 JSONL 文件位于 `examples/offline/output/activity.jsonl`。
 
+## 验证官方 JSONL 插件
+
+在 Runtime 包旁边解开同版本的 `bowero-source-local-jsonl` 包。进入 Runtime 包目录，把下面的 `plugin_dir` 改成实际的解包路径。两次运行共用一个状态目录和同一份 Pipeline。
+
+```bash
+plugin_dir=../bowero-source-local-jsonl-0.1.0-macos-arm64
+./bowero validate "$plugin_dir/pipeline.yaml"
+./bowero run "$plugin_dir/pipeline.yaml" --once --state-dir .state/official-jsonl
+./bowero run "$plugin_dir/pipeline.yaml" --once --state-dir .state/official-jsonl
+sqlite3 "$plugin_dir/output/activity.db" 'SELECT count(*) FROM records;'
+```
+
+首次运行与重跑后，SQLite 都应有 `3` 条记录。若 `validate` 失败，先检查 `pipeline.yaml` 和 `plugin.yaml` 的相对路径。若已通过配置校验却执行失败，保留 `.state/official-jsonl` 和终端错误码，以便修复后在同一状态目录复跑。
+
 ## 改写并运行外部插件
 
 确认 `python3` 可用。复制模板到独立目录，再打开 `my-plugin/python_source/source.py`，把 `"payload": records[index],` 改为 `"payload": {"title": records[index]["title"].upper()},`。

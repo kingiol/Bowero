@@ -1,0 +1,11 @@
+type: github_issues
+version: 0.1.0
+role: source
+protocol_version: 2
+entry: ./bowero-source-plugin
+args: [github_issues]
+config_fields:
+  repository: {type: string, required: true}
+  token: {type: string}
+  poll_interval_seconds: {type: integer}
+secret_fields: [token]

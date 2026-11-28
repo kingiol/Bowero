@@ -1,0 +1,14 @@
+version: 1
+id: postgres_example
+sources:
+  items:
+    type: external
+    manifest: ./plugin.yaml
+    config:
+      connection: "${secret:BOWERO_POSTGRES_CONNECTION}"
+      schema: public
+      table: items
+      key_column: id
+      page_size: 128
+sinks:
+  database: {type: sqlite, path: ./output/items.db}

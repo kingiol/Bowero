@@ -529,16 +529,18 @@ mod tests {
 
         let directory = tempfile::tempdir().unwrap();
         let state = Arc::new(State::open(directory.path(), Limits::default()).unwrap());
-        let context = SourceContext {
-            state: state.clone(),
-            cancel: CancellationToken::new(),
-            pipeline: "gmail".into(),
-            instance: "inbox".into(),
-            plugin: "gmail".into(),
-            once: false,
-            sinks: vec!["db".into()].into(),
-            processors: Vec::new().into(),
-        };
+        let context = SourceContext::local(
+            CancellationToken::new(),
+            false,
+            crate::components::LocalSourceContext {
+                state: state.clone(),
+                pipeline: "gmail".into(),
+                instance: "inbox".into(),
+                plugin: "gmail".into(),
+                sinks: vec!["db".into()].into(),
+                processors: Vec::new().into(),
+            },
+        );
         let mut source = Gmail {
             account: "tester@example.com".into(),
             credentials: Credentials {
@@ -563,10 +565,8 @@ mod tests {
             if snapshots == 2 {
                 context.checkpoint(&json!("expired")).unwrap();
             }
-            let task_context = SourceContext {
-                cancel: CancellationToken::new(),
-                ..context.clone()
-            };
+            let mut task_context = context.clone();
+            task_context.cancel = CancellationToken::new();
             let run_context = task_context.clone();
             let running = tokio::spawn(async move {
                 let outcome = source.run(&run_context).await;

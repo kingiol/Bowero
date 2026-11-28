@@ -2,11 +2,11 @@
 
 路线图采用市场切入策略中的四个产品里程碑。M1 已拆成可实施工单和发布验收，M2 到 M4 按下方条件决定投入。M1 的三个版本是同一里程碑内的交付。商业试点单独评估。
 
-以里程碑退出条件决定是否进入下一项投入。工期从前一里程碑通过后计算，按一位主维护者接近全职、首期连接器范围固定估算。外部账号等待、招募和正式发布审批单独安排。区间是容量预估，随 M1-01 实测更新。
+以里程碑退出条件决定是否进入下一项投入。工期从前一里程碑通过后计算，按一位主维护者接近全职估算。外部账号等待、招募和正式发布审批单独安排。首发覆盖扩充后重新评估 M1 投入。
 
 | 阶段 | 用户可用形态 | 主要交付 | 退出条件 | 预估投入 |
 | --- | --- | --- | --- | --- |
-| **M1 Developer Data Runtime** | Rust、Go、Node.js 应用与自托管工具可运行、控制和扩展多源管道 | Linux/macOS CLI，Rust Embedded SDK，Go 与 Node.js Standalone SDK，一等公民插件，四类共五个真实来源（含 Gmail）与本地样本，JSONL/SQLite Sink，可恢复交付 | 两种模式通过同配置和故障矩阵。五个来源均有真实联调。外部 Source、Sink 可在仓库外开发运行。两个客户端 SDK 均通过公开平台安装和真实 Runtime 验收 | 扩展 Gmail 与 SDK 发布范围后待重估 |
+| **M1 Developer Data Runtime** | Rust、Go、Node.js 应用与自托管工具可运行、控制和扩展多源管道 | Linux/macOS CLI，Rust Embedded SDK、Go 与 Node.js SDK，九类代表 Source 和独立官方插件包，JSONL/SQLite Sink，可恢复交付 | 两种宿主通过故障矩阵，九种官方 Source 可独立安装，六种内置 Source 可保持状态切换部署形态，Go 与 Node.js SDK 均通过公开安装与运行验收 | 扩展来源和官方插件后待重估 |
 | **M2 Personal Data Studio** | macOS 用户可管理个人活动管道 | 连接配置、启停、数据预览与导出，系统凭据存储。验证 Swift 前台宿主，实现一组有明确用户需求的领域映射 | 3 位试用者中至少 2 位可独立配置两种来源并导出。退出、重开后恢复。能导入并运行一份 M1 配置样例 | 6–10 周 |
 | **M3 Agent Data Runtime** | Agent 应用读取带出处的历史与持续变更 | 有范围限制的历史查询、可恢复订阅、只读 MCP；首个 reference consumer 用本地数据生成活动摘要 | 两个独立客户端完成同源消费。越权请求失败，断线按游标恢复，过期游标返回可处理的重置结果。摘要可回溯记录 ID | 5–8 周 |
 | **M4 Connector Ecosystem** | 第三方可独立发布、发现、升级插件 | 兼容测试、发布模板、维护信息、可审核目录、校验与撤回机制，至少两个非核心维护者插件 | 两个独立作者依公开文档发布并通过兼容测试。模拟版本不兼容、撤回、停用并保留用户状态，结果可复现 | 6–10 周 |
@@ -16,14 +16,14 @@
 | 版本 | 可独立使用的结果 | 验证重点 |
 | --- | --- | --- |
 | M1a 本地样板与插件闭环 | CLI 与 Rust Embedded 跑通离线 JSONL 与 SQLite，并通过共同注册入口运行最小外部 Source 和 Sink | 同配置、同记录。有内置组件和仓库外插件两条可复现路径 |
-| M1b 可靠交付与来源 | Telegram Bot、GitHub Issues、Gmail、Webhook、JetStream 和本地文件可持续写入。Standalone 提供本机控制 API | 源端确认、限流、Gmail 授权与增量同步、进程中断、目的地独立恢复、鉴权和启停 |
-| M1c 开发者预览 | 交付插件故障处理、公开可安装的 Go 与 Node.js SDK、发布包、模板和 Quickstart | 外部插件协议通过端到端验收，两个 SDK 从公开平台按版本安装后能驱动真实 Runtime |
+| M1b 可靠交付与基础来源 | Telegram Bot、GitHub Issues、Gmail、Webhook、JetStream 和本地 JSONL。Standalone 提供本机控制 API | 源端确认、限流、Gmail 授权与增量同步、进程中断、目的地独立恢复、鉴权和启停 |
+| M1c 开发者预览 | 补齐 HTTP JSON Poller、PostgreSQL 和 S3 兼容对象存储。分发九种官方 Source 插件、公开 Go 与 Node.js SDK、发布包、模板和 Quickstart | 九类代表 Source 通过验收，两平台安装官方插件，原有内置形态保持交付语义，两个 SDK 公开安装后能驱动真实 Runtime |
 
-M1a 是内部样板，M1b 可用于团队试运行，M1c 为首个对外版本。五个真实来源、自定义插件和三个宿主 SDK 均为 M1 发布验收项。 [M1 工单与发布矩阵](m1-execution.md)
+M1a 是内部样板，M1b 可用于团队试运行，M1c 为首个对外版本。九类代表 Source、官方插件、自定义插件和三个宿主 SDK 均为 M1 发布验收项。 [M1 工单与发布矩阵](m1-execution.md)
 
 ## 阶段间依赖与投入决定
 
-- **启动 M1。** 产品负责人批准面向桌面和本地优先开发者的活动管道。维护者批准 Bowero 暂名、外部插件和本地交付契约。M1 覆盖 Telegram Bot、GitHub Issues、Gmail、HTTP Webhook 和 NATS JetStream。Gmail 首发验证采用开发者自带 OAuth Client。Go Module 和 npm 包在首发阶段验证公开分发能力。
+- **启动 M1。** 产品负责人批准面向桌面和本地优先开发者的活动管道。维护者批准 Bowero 暂名、外部插件和本地交付契约。Gmail 首发验证采用开发者自带 OAuth Client。Go Module、npm 包与官方 Source 插件在首发阶段验证公开分发能力。 [九类来源清单](runtime-spec.md#来源与目的地)
 - **进入 M2。** 优先验证一项重复需求能通过 Studio 降低配置负担。若至少两位试用者未复用第二种来源或第二条管道，先记录阻塞原因并修复 M1 入门或缩小 Studio 的工作流。Swift SDK 在此阶段验证真机或桌面宿主的生命周期，后续移动端支持由实际平台能力决定。
 - **进入 M3。** 先确认上层最常见的查询与订阅用法。上层 Person Agent 作为消费方，可以使用已有的 Provider 和推理框架。向量存储和自动触发在有真实使用证据时立项。
 - **进入 M4。** 在至少两个独立插件通过当前协议验证后，稳定兼容测试和目录。首次公开目录明确支持平台、协议版本、来源、维护状态与声明权限。

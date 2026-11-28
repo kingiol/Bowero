@@ -1,0 +1,10 @@
+version: 1
+id: github_example
+sources:
+  issues:
+    type: external
+    manifest: ./plugin.yaml
+    config:
+      repository: owner/repo
+sinks:
+  database: {type: sqlite, path: ./output/issues.db}

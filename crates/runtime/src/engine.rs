@@ -1,6 +1,6 @@
 use crate::{
     Error, Registry, Result, Sink, Source, SourceContext,
-    components::Processor,
+    components::{LocalSourceContext, Processor},
     config::{Pipeline, read_pipeline, resolved_path},
     model::{digest, digest_json},
     state::{Limits, SinkStatus, SourceStatus, State},
@@ -367,16 +367,18 @@ async fn run_pipeline(
     let sink_cancel = CancellationToken::new();
     let names: Arc<[String]> = prepared.sinks.keys().cloned().collect::<Vec<_>>().into();
     for (instance, worker) in prepared.sources {
-        let context = SourceContext {
-            state: state.clone(),
-            cancel: cancel.clone(),
-            pipeline: pipeline.clone(),
-            instance,
-            plugin: worker.plugin,
+        let context = SourceContext::local(
+            cancel.clone(),
             once,
-            sinks: names.clone(),
-            processors: prepared.processors.clone(),
-        };
+            LocalSourceContext {
+                state: state.clone(),
+                pipeline: pipeline.clone(),
+                instance,
+                plugin: worker.plugin,
+                sinks: names.clone(),
+                processors: prepared.processors.clone(),
+            },
+        );
         sources.spawn(run_source(worker.source, context, once));
     }
     for (name, sink) in prepared.sinks {

@@ -159,16 +159,18 @@ mod tests {
             .unwrap(),
         );
         let state = WebhookState {
-            context: SourceContext {
-                state: db.clone(),
-                cancel: CancellationToken::new(),
-                pipeline: "webhook".into(),
-                instance: "source".into(),
-                plugin: "http_webhook".into(),
-                once: false,
-                sinks: vec!["db".into()].into(),
-                processors: Vec::new().into(),
-            },
+            context: SourceContext::local(
+                CancellationToken::new(),
+                false,
+                crate::components::LocalSourceContext {
+                    state: db.clone(),
+                    pipeline: "webhook".into(),
+                    instance: "source".into(),
+                    plugin: "http_webhook".into(),
+                    sinks: vec!["db".into()].into(),
+                    processors: Vec::new().into(),
+                },
+            ),
             token: "token".into(),
         };
         let mut headers = HeaderMap::new();

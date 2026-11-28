@@ -1,7 +1,10 @@
 mod github;
 mod gmail;
 mod http;
+mod http_json;
 mod jetstream;
+mod postgres;
+mod s3;
 mod telegram;
 mod webhook;
 
@@ -23,4 +26,15 @@ pub(crate) fn register(registry: &mut Registry) {
     registry
         .register_source("http_webhook", webhook::create)
         .expect("unique built-in type");
+}
+
+pub(crate) fn official_source(
+    kind: String,
+    spec: crate::config::Spec,
+) -> crate::Result<Box<dyn crate::Source>> {
+    let mut registry = Registry::default();
+    registry.register_source("http_json_poller", http_json::create)?;
+    registry.register_source("postgres_snapshot", postgres::create)?;
+    registry.register_source("s3_jsonl", s3::create)?;
+    registry.source(kind, spec, std::path::Path::new("."))
 }

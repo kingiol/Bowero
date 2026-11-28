@@ -1,0 +1,13 @@
+version: 1
+id: gmail_example
+sources:
+  inbox:
+    type: external
+    manifest: ./plugin.yaml
+    config:
+      account: "${secret:BOWERO_GMAIL_ACCOUNT}"
+      credentials_file: ./gmail.credentials.json
+      poll_interval_seconds: 60
+      initial_sync_days: 7
+sinks:
+  database: {type: sqlite, path: ./output/mail.db}

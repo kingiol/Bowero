@@ -94,6 +94,65 @@ fn external_source_and_sink_run_from_an_independent_directory() {
 }
 
 #[test]
+fn official_jsonl_plugin_preserves_records_when_switching_deployment() {
+    let builtin = copy_example("offline");
+    run_once(builtin.path());
+    let external = copy_example("offline");
+    let install = external.path().join("installed");
+    fs::create_dir(&install).unwrap();
+    let fixture = example_path().join("official/local_jsonl");
+    fs::copy(fixture.join("plugin.yaml"), install.join("plugin.yaml")).unwrap();
+    fs::copy(
+        env!("CARGO_BIN_EXE_bowero-source-plugin"),
+        install.join("bowero-source-plugin"),
+    )
+    .unwrap();
+    let pipeline = external.path().join("pipeline.yaml");
+    let native_config = fs::read_to_string(&pipeline).unwrap();
+    let plugin_config = fs::read_to_string(fixture.join("pipeline.yaml"))
+        .unwrap()
+        .replace("./plugin.yaml", "./installed/plugin.yaml");
+    for config in [&plugin_config, &native_config, &plugin_config] {
+        fs::write(&pipeline, config).unwrap();
+        run_once(external.path());
+    }
+    let records = |directory: &Path| {
+        fs::read_to_string(directory.join("output/activity.jsonl"))
+            .unwrap()
+            .lines()
+            .map(|line| {
+                let mut record: serde_json::Value = serde_json::from_str(line).unwrap();
+                record.as_object_mut().unwrap().remove("ingested_at");
+                record
+            })
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(records(builtin.path()), records(external.path()));
+    assert_eq!(
+        record_count(external.path(), "output/activity.db", "records"),
+        3
+    );
+    let state = Connection::open(external.path().join("state/runtime.db")).unwrap();
+    let cursor: i64 = state
+        .query_row(
+            "SELECT json_extract(cursor, '$.line') FROM sources WHERE id='local_fixture'",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(cursor, 3);
+
+    fs::write(
+        &pipeline,
+        plugin_config.replace("./output/activity.db", "./input.jsonl"),
+    )
+    .unwrap();
+    let output = cli().args(["validate"]).arg(&pipeline).output().unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("Conflicting output path"));
+}
+
+#[test]
 fn conflicting_output_is_rejected_before_runtime_starts() {
     let temp = copy_example("offline");
     let file = temp.path().join("pipeline.yaml");
@@ -159,19 +218,74 @@ fn failed_jsonl_delivery_can_be_retried_without_rewriting_sqlite() {
 
 #[tokio::test]
 async fn webhook_acknowledges_durable_replay_and_rejects_a_conflicting_key() {
+    verify_webhook(WebhookMode::Builtin).await;
+}
+
+#[tokio::test]
+async fn official_webhook_acknowledges_only_after_durable_acceptance() {
+    verify_webhook(WebhookMode::Official).await;
+}
+
+#[tokio::test]
+async fn official_webhook_replays_when_the_commit_reply_is_lost() {
+    verify_webhook(WebhookMode::Crash).await;
+}
+
+enum WebhookMode {
+    Builtin,
+    Official,
+    Crash,
+}
+
+async fn verify_webhook(mode: WebhookMode) {
     use reqwest::StatusCode;
     use std::net::TcpListener;
+    use std::os::unix::fs::PermissionsExt;
     use std::time::{Duration, Instant};
 
     let temp = tempfile::tempdir().unwrap();
     let reservation = TcpListener::bind("127.0.0.1:0").unwrap();
     let addr = reservation.local_addr().unwrap();
-    let config = serde_json::json!({
+    let mut config = serde_json::json!({
         "version":1,"id":"webhook",
         "sources":{"events":{"type":"http_webhook","listen":addr.to_string(),
             "token":"${secret:BOWERO_WEBHOOK_TEST_TOKEN}"}},
         "sinks":{"database":{"type":"sqlite","path":"output.db"}}
     });
+    if !matches!(mode, WebhookMode::Builtin) {
+        fs::copy(
+            example_path().join("official/http_webhook/plugin.yaml"),
+            temp.path().join("plugin.yaml"),
+        )
+        .unwrap();
+        fs::copy(
+            env!("CARGO_BIN_EXE_bowero-source-plugin"),
+            temp.path().join("bowero-source-plugin"),
+        )
+        .unwrap();
+        if matches!(mode, WebhookMode::Crash) {
+            let manifest = temp.path().join("plugin.yaml");
+            let updated = fs::read_to_string(&manifest)
+                .unwrap()
+                .replace(
+                    "entry: ./bowero-source-plugin",
+                    "entry: ./source_commit_crash.py",
+                )
+                .replace(
+                    "args: [http_webhook]",
+                    "args: [./bowero-source-plugin, http_webhook]",
+                );
+            fs::write(manifest, updated).unwrap();
+            let proxy = temp.path().join("source_commit_crash.py");
+            fs::write(&proxy, include_bytes!("fixtures/source_commit_crash.py")).unwrap();
+            fs::set_permissions(&proxy, fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        config["sources"]["events"] = serde_json::json!({
+            "type":"external","manifest":"plugin.yaml","config":{
+                "listen": addr.to_string(), "token":"${secret:BOWERO_WEBHOOK_TEST_TOKEN}"
+            }
+        });
+    }
     fs::write(temp.path().join("pipeline.yaml"), config.to_string()).unwrap();
     drop(reservation);
     let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_bowero"));
@@ -186,18 +300,21 @@ async fn webhook_acknowledges_durable_replay_and_rejects_a_conflicting_key() {
         .build()
         .unwrap();
     let endpoint = format!("http://{addr}/events");
-    let deadline = Instant::now() + Duration::from_secs(8);
-    loop {
-        if let Ok(response) = client.post(&endpoint).body("{}").send().await {
-            assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
-            break;
+    let wait_until_ready = || async {
+        let deadline = Instant::now() + Duration::from_secs(8);
+        loop {
+            if let Ok(response) = client.post(&endpoint).body("{}").send().await {
+                assert_eq!(response.status(), StatusCode::UNAUTHORIZED);
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "Webhook listener failed to start"
+            );
+            tokio::time::sleep(Duration::from_millis(25)).await;
         }
-        assert!(
-            Instant::now() < deadline,
-            "Webhook listener failed to start"
-        );
-        tokio::time::sleep(Duration::from_millis(25)).await;
-    }
+    };
+    wait_until_ready().await;
     let post = |body: &'static str| {
         client
             .post(&endpoint)
@@ -210,6 +327,47 @@ async fn webhook_acknowledges_durable_replay_and_rejects_a_conflicting_key() {
         post("not json").await.unwrap().status(),
         StatusCode::BAD_REQUEST
     );
+    if matches!(mode, WebhookMode::Official) {
+        let db = Connection::open(temp.path().join("state/runtime.db")).unwrap();
+        db.execute_batch("CREATE TRIGGER reject_source_record BEFORE INSERT ON records BEGIN SELECT RAISE(ABORT, 'test write failure'); END;").unwrap();
+        let response = post("{\"test\":1}").await.unwrap();
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert!(response.headers().contains_key("retry-after"));
+        db.execute_batch("DROP TRIGGER reject_source_record;")
+            .unwrap();
+        db.execute_batch(
+            "WITH RECURSIVE slots(n) AS (SELECT 1 UNION ALL SELECT n+1 FROM slots WHERE n < 10000)
+             INSERT INTO records (id,digest,body,size)
+             SELECT 'capacity-test-' || n, 'sample', '{}', 2 FROM slots;",
+        )
+        .unwrap();
+        let response = post("{\"test\":1}").await.unwrap();
+        assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+        assert!(response.headers().contains_key("retry-after"));
+        let error: serde_json::Value = response.json().await.unwrap();
+        assert_eq!(error["code"], "capacity_reached");
+        assert_eq!(
+            record_count(temp.path(), "state/runtime.db", "records"),
+            10_000
+        );
+        db.execute_batch("DELETE FROM records WHERE id LIKE 'capacity-test-%';")
+            .unwrap();
+    }
+    if matches!(mode, WebhookMode::Crash) {
+        for (marker, records) in [("before-submission", 0), ("after-commit", 1)] {
+            let sent = post("{\"test\":1}").await;
+            assert!(
+                sent.is_err(),
+                "Webhook returned a response before its plugin received acceptance"
+            );
+            assert!(temp.path().join(marker).is_file());
+            assert_eq!(
+                record_count(temp.path(), "state/runtime.db", "records"),
+                records
+            );
+            wait_until_ready().await;
+        }
+    }
     assert_eq!(
         post("{\"test\":1}").await.unwrap().status(),
         StatusCode::ACCEPTED
@@ -224,6 +382,14 @@ async fn webhook_acknowledges_durable_replay_and_rejects_a_conflicting_key() {
     );
 
     child.kill().await.unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while tokio::net::TcpStream::connect(addr).await.is_ok() {
+        assert!(
+            Instant::now() < deadline,
+            "Webhook listener survived its host"
+        );
+        tokio::time::sleep(Duration::from_millis(25)).await;
+    }
     child = tokio::process::Command::new(env!("CARGO_BIN_EXE_bowero"))
         .current_dir(temp.path())
         .env("BOWERO_WEBHOOK_TEST_TOKEN", "test-token")
@@ -234,7 +400,9 @@ async fn webhook_acknowledges_durable_replay_and_rejects_a_conflicting_key() {
     let deadline = Instant::now() + Duration::from_secs(8);
     let path = temp.path().join("output.db");
     loop {
+        let replay = post("{\"test\":1}").await;
         if path.is_file()
+            && replay.is_ok_and(|response| response.status() == StatusCode::ACCEPTED)
             && let Ok(db) = Connection::open(&path)
             && let Ok(count) =
                 db.query_row("SELECT count(*) FROM records", [], |r| r.get::<_, i64>(0))

@@ -1,0 +1,11 @@
+type: http_webhook
+version: 0.1.0
+role: source
+protocol_version: 2
+entry: ./bowero-source-plugin
+args: [http_webhook]
+config_fields:
+  listen: {type: string, required: true}
+  token: {type: string, required: true}
+  path: {type: string}
+secret_fields: [token]

@@ -7,13 +7,21 @@ use async_trait::async_trait;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::{
-    collections::BTreeMap, io, os::unix::ffi::OsStrExt, path::PathBuf, process::Stdio,
+    collections::{BTreeMap, BTreeSet},
+    io,
+    os::unix::ffi::OsStrExt,
+    path::PathBuf,
+    process::Stdio,
     time::Duration,
 };
 use tokio::{
     io::{AsyncBufRead, AsyncBufReadExt, AsyncWriteExt, BufReader},
     process::{Child, ChildStdin, ChildStdout, Command},
 };
+
+mod source_rpc;
+pub(crate) use source_rpc::SourceConnection;
+pub use source_rpc::run_source_plugin;
 
 const MAX_FRAME: usize = 4 * 1024 * 1024;
 const CALL_TIMEOUT: Duration = Duration::from_secs(5);
@@ -66,6 +74,10 @@ struct Manifest {
     secrets: Vec<String>,
     #[serde(default)]
     finite: bool,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    input_path_fields: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    secret_fields: Vec<String>,
 }
 
 struct Plugin {
@@ -74,18 +86,23 @@ struct Plugin {
     entry: PathBuf,
     root: PathBuf,
     binding_key: String,
+    input_paths: Vec<PathBuf>,
+    secrets: BTreeSet<String>,
 }
 
 impl Plugin {
     fn load(config: &ComponentConfig, role: &str) -> Result<Self> {
-        let options: Options = config.options()?;
+        let mut options: Options = config.options()?;
         let path = config.path(options.manifest)?;
         let bytes =
             std::fs::read(&path).map_err(|_| Error::config("Cannot read plugin manifest"))?;
         let manifest: Manifest = serde_yaml_ng::from_slice(&bytes)
             .map_err(|_| Error::config("Invalid plugin manifest"))?;
         if manifest.role != role
-            || manifest.protocol_version != 1
+            || !(manifest.protocol_version == 1
+                || (role == "source" && manifest.protocol_version == 2))
+            || (manifest.protocol_version == 1
+                && (!manifest.input_path_fields.is_empty() || !manifest.secret_fields.is_empty()))
             || manifest.version.is_empty()
             || manifest.component_type.is_empty()
             || manifest.component_type.len() > 128
@@ -119,13 +136,47 @@ impl Plugin {
                 ));
             }
         }
-        for name in &manifest.secrets {
+        let mut secrets: BTreeSet<String> = manifest.secrets.iter().cloned().collect();
+        for field in &manifest.secret_fields {
+            if !manifest.config_fields.contains_key(field) {
+                return Err(Error::config("Plugin credential must be a declared field"));
+            }
+            if let Some(reference) = fields.get(field).and_then(Value::as_str)
+                && reference.starts_with("${secret:")
+            {
+                secrets.insert(crate::config::secret_name(reference)?.to_owned());
+            }
+        }
+        for name in &secrets {
             if name == "BOWERO_CONTROL_TOKEN" || name == "PATH" {
                 return Err(Error::config(
                     "Plugin manifest requests a reserved environment variable",
                 ));
             }
             crate::config::resolve_secret(&format!("${{secret:{name}}}"))?;
+        }
+        let mut input_paths = Vec::with_capacity(manifest.input_path_fields.len());
+        for name in &manifest.input_path_fields {
+            if !manifest.config_fields.contains_key(name) {
+                return Err(Error::config("Plugin input path must be a declared field"));
+            }
+            let Some(field) = options.config.get_mut(name) else {
+                continue;
+            };
+            let path = config.path(
+                field
+                    .as_str()
+                    .filter(|path| !path.is_empty())
+                    .ok_or_else(|| Error::config("Invalid plugin input path"))?,
+            )?;
+            if !path.is_file() {
+                return Err(Error::config("Plugin input path must be an existing file"));
+            }
+            *field = json!(
+                path.to_str()
+                    .ok_or_else(|| Error::config("Plugin input path is not UTF-8"))?
+            );
+            input_paths.push(path);
         }
         let root = path.parent().expect("manifest parent").to_path_buf();
         let entry = root
@@ -146,10 +197,12 @@ impl Plugin {
             entry,
             root,
             binding_key,
+            input_paths,
+            secrets,
         })
     }
 
-    async fn connect(&self) -> Result<Rpc> {
+    async fn connect(&self, once: bool) -> Result<Rpc> {
         let mut command = Command::new(&self.entry);
         command
             .args(&self.manifest.args)
@@ -162,7 +215,7 @@ impl Plugin {
         if let Some(path) = std::env::var_os("PATH") {
             command.env("PATH", path);
         }
-        for name in &self.manifest.secrets {
+        for name in &self.secrets {
             command.env(
                 name,
                 crate::config::resolve_secret(&format!("${{secret:{name}}}"))?,
@@ -178,18 +231,22 @@ impl Plugin {
             input,
             output,
             next: 0,
+            accepts_source_errors: self.manifest.protocol_version == 2,
         };
-        let response = rpc
-            .call(
-                "initialize",
-                json!({
-                    "protocol_version": 1, "role": self.manifest.role, "config": self.config
-                }),
-            )
-            .await?;
-        if response["protocol_version"] != 1
+        let mut params = json!({
+            "protocol_version": self.manifest.protocol_version,
+            "role": self.manifest.role,
+            "config": self.config,
+        });
+        if self.manifest.protocol_version == 2 {
+            params["once"] = json!(once);
+        }
+        let response = rpc.call("initialize", params).await?;
+        if response["protocol_version"] != self.manifest.protocol_version
             || response["role"] != self.manifest.role
             || response["name"].as_str().is_none_or(str::is_empty)
+            || (self.manifest.protocol_version == 2
+                && response["name"] != self.manifest.component_type)
         {
             return Err(plugin_error(
                 "plugin_incompatible",
@@ -205,6 +262,7 @@ struct Rpc {
     input: ChildStdin,
     output: BufReader<ChildStdout>,
     next: u64,
+    accepts_source_errors: bool,
 }
 
 impl Rpc {
@@ -230,8 +288,21 @@ impl Rpc {
                 .ok_or_else(|| plugin_error("plugin_exit", "Plugin closed its protocol stream"))?;
             let reply: Value = serde_json::from_slice(&bytes)
                 .map_err(|_| plugin_error("plugin_protocol", "Plugin returned invalid JSON"))?;
-            if reply["jsonrpc"] != "2.0" || reply["id"] != self.next || reply.get("error").is_some()
-            {
+            if reply["jsonrpc"] != "2.0" || reply["id"] != self.next {
+                return Err(plugin_error(
+                    "plugin_protocol",
+                    "Plugin returned an invalid response",
+                ));
+            }
+            if let Some(error) = reply.get("error") {
+                if self.accepts_source_errors
+                    && let Some(code) = error["data"].as_str()
+                {
+                    return Err(plugin_error(
+                        source_rpc::known_code(code),
+                        "Source plugin rejected initialization",
+                    ));
+                }
                 return Err(plugin_error(
                     "plugin_protocol",
                     "Plugin returned an invalid response",
@@ -313,8 +384,18 @@ impl Source for ExternalSource {
         Some(&self.0.manifest.component_type)
     }
 
+    fn input_paths(&self) -> Vec<&std::path::Path> {
+        self.0.input_paths.iter().map(PathBuf::as_path).collect()
+    }
+
     async fn run(&mut self, context: &SourceContext) -> Result<SourceExit> {
-        let mut rpc = self.0.connect().await?;
+        let mut rpc = tokio::select! {
+            _ = context.cancellation().cancelled() => return Ok(SourceExit::Stopped),
+            connection = self.0.connect(context.is_once()) => connection?,
+        };
+        if self.0.manifest.protocol_version == 2 {
+            return source_rpc::consume(&mut rpc, context).await;
+        }
         let outcome = self.consume(&mut rpc, context).await;
         if outcome.is_ok() {
             rpc.close().await;
@@ -375,7 +456,7 @@ impl Sink for ExternalSink {
         delivery_id: &str,
     ) -> std::result::Result<(), SinkFailure> {
         if self.rpc.is_none() {
-            self.rpc = Some(self.plugin.connect().await.map_err(plugin_failure)?);
+            self.rpc = Some(self.plugin.connect(false).await.map_err(plugin_failure)?);
         }
         let result = self
             .rpc

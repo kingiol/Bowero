@@ -1,0 +1,11 @@
+version: 1
+id: webhook_example
+sources:
+  events:
+    type: external
+    manifest: ./plugin.yaml
+    config:
+      listen: "127.0.0.1:7799"
+      token: "${secret:BOWERO_WEBHOOK_TOKEN}"
+sinks:
+  database: {type: sqlite, path: ./output/webhook.db}

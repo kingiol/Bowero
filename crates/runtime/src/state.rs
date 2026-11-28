@@ -50,10 +50,20 @@ pub(crate) fn sqlite(path: &Path) -> rusqlite::Result<Connection> {
 }
 
 pub(crate) struct State {
+    // Close SQLite before releasing the directory lock.
     db: Mutex<Connection>,
-    _lock: File,
+    _lock: StateLock,
     pub changed: Notify,
     limits: Limits,
+}
+
+struct StateLock(File);
+
+impl Drop for StateLock {
+    fn drop(&mut self) {
+        // A fork or duplicated descriptor can keep the lock alive after close.
+        let _ = self.0.unlock();
+    }
 }
 
 #[derive(Default, Serialize)]
@@ -88,6 +98,7 @@ impl State {
             }
             other => Error::state(other),
         })?;
+        let lock = StateLock(lock);
         let db_path = path.join("runtime.db");
         private_file(&db_path).map_err(Error::state)?;
         let mut db = sqlite(&db_path).map_err(Error::state)?;
@@ -499,6 +510,17 @@ mod tests {
                 .code,
             "identity_conflict"
         );
+    }
+
+    #[test]
+    fn closing_state_releases_the_lock_even_with_a_duplicated_descriptor() {
+        let root = tempfile::tempdir().unwrap();
+        let state = State::open(root.path(), Limits::default()).unwrap();
+        let duplicate = state._lock.0.try_clone().unwrap();
+        drop(state);
+        let reopened = State::open(root.path(), Limits::default()).unwrap();
+        drop(duplicate);
+        assert_eq!(reopened.cursor("source").unwrap(), None);
     }
 
     #[test]

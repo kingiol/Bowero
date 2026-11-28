@@ -1,0 +1,15 @@
+version: 1
+id: s3_jsonl_example
+sources:
+  objects:
+    type: external
+    manifest: ./plugin.yaml
+    config:
+      bucket: bowero-fixtures
+      endpoint: http://127.0.0.1:9000
+      region: us-east-1
+      prefix: inbox
+      access_key_id: "${secret:BOWERO_S3_ACCESS_KEY}"
+      secret_access_key: "${secret:BOWERO_S3_SECRET_KEY}"
+sinks:
+  database: {type: sqlite, path: ./output/items.db}

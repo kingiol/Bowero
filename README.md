@@ -2,9 +2,9 @@
 
 Bowero 是面向本地优先应用、桌面应用和 Agent 应用开发者的可嵌入数据运行时。开发者用同一份 Pipeline 配置采集本地与外部数据，统一为带来源标识的记录，再交付到自己选择的文件、数据库或自定义目的地。Embedded 把运行时放进宿主应用，Standalone 把同一个运行时作为独立进程运行。
 
-当前提供 `0.1.0` Developer Preview 候选版。Hybrid 指运行架构，项目采用 MIT 许可证。公开版本状态和联调证据见 [M1 验收记录](docs/m1-verification.md)。
+已有 `0.1.0` 开发候选包可供试用。Hybrid 指运行架构，项目采用 MIT 许可证。首发范围和当前验收证据见 [M1 验收记录](docs/m1-verification.md)。
 
-M1 Developer Data Runtime 的首发范围包含原生和跨进程插件、Gmail 在内的五个真实来源，以及 Rust、Go、Node.js 三种 SDK。第一个可运行切片就验证外部 Source 和 Sink。Go 和 Node.js 通过本机 API 驱动 Standalone Runtime，首发须分别通过公开 Go Modules 和 npm Registry 的版本安装验收。
+M1 Developer Data Runtime 首发须覆盖九类来源，并提供九种可独立安装的官方 Source 插件。现有六个内置 Source 保留内置形态。新增 HTTP JSON Poller、PostgreSQL 和 S3 兼容对象存储先以官方插件交付。Go 和 Node.js 通过本机 API 驱动 Standalone Runtime，首发须分别通过公开 Go Modules 和 npm Registry 的版本安装验收。
 
 | 阅读入口 | 用途 |
 | --- | --- |
@@ -28,6 +28,8 @@ cargo run --locked -p bowero -- run examples/plugins/pipeline.yaml --once --stat
 ```
 
 离线样例在 `examples/offline/output/` 写出三条 JSONL 和 SQLite 记录。插件样例通过工作区外也可运行的 Python Source 和 Sink 交付同样数量的记录。Embedded 示例与双 SDK 验收命令见实施文档。 [真实来源配置](examples/live/README.md) · [M1 验收](docs/m1-execution.md)
+
+官方 Source 插件按平台单独打包。解包后可用包内的 `pipeline.yaml` 和 `plugin.yaml` 让已安装的 Runtime 加载相应来源。 [官方 Source 示例](examples/official/) · [构建与复验步骤](docs/m1-execution.md#发布验证矩阵)
 
 ## 产品与技术范围
 

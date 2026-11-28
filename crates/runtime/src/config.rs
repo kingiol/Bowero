@@ -75,20 +75,25 @@ fn valid_name(value: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || matches!(c, b'_' | b'-' | b'.'))
 }
 
-pub(crate) fn resolve_secret(value: &str) -> Result<String> {
+pub(crate) fn secret_name(value: &str) -> Result<&str> {
     if let Some(name) = value
         .strip_prefix("${secret:")
         .and_then(|s| s.strip_suffix('}'))
     {
         if !name.is_empty() && name.bytes().all(|c| c.is_ascii_alphanumeric() || c == b'_') {
-            return std::env::var(name)
-                .ok()
-                .filter(|v| !v.is_empty())
-                .ok_or_else(|| Error::config(format!("Missing credential {name}")));
+            return Ok(name);
         }
         return Err(Error::config("Invalid credential reference"));
     }
     Err(Error::config("Expected a credential reference"))
+}
+
+pub(crate) fn resolve_secret(value: &str) -> Result<String> {
+    let name = secret_name(value)?;
+    std::env::var(name)
+        .ok()
+        .filter(|v| !v.is_empty())
+        .ok_or_else(|| Error::config(format!("Missing credential {name}")))
 }
 
 // Resolve existing symlinks before checking aliases, even for not-yet-created output files.
