@@ -148,15 +148,16 @@ Linux 上将包名后缀换成 `linux-x86_64`。验证脚本检查十个归档�
 
 Runtime 构建后，`scripts/package-runtime.sh` 将可执行文件、[Quickstart](../QUICKSTART.md)、离线样例和外部插件模板装入发行包。脚本也生成目标平台的 `THIRD_PARTY`，包含 Cargo 锁定依赖的许可证索引和随依赖分发的声明文件。发布维护者在解包后核对许可证，并从发行包直接运行两个样例。
 
-发布前用 `--candidate-ref` 在临时 Git 仓库生成 Go 子模块标签和 npm tarball，再从仓库外的项目安装精确版本。Runtime 参数指向由该提交构建并解包的二进制。GitHub CI 会对两个目标平台运行这个检查。候选验收通过后，用同一脚本的默认模式验证公开 Registry。
+发布前用 `--candidate-ref` 在临时 Git 仓库生成 Go 子模块标签和 npm tarball，再从仓库外的项目安装精确版本。Runtime 参数指向由该提交构建并解包的二进制。GitHub CI 会对两个目标平台运行这个检查，并将 Linux 任务中已验证的 npm tarball 和 SHA-256 放入对应构建产物。候选验收通过后，用同一脚本的默认模式验证公开 Registry。
 
 ```bash
 python3 scripts/verify-public-sdks.py @bowero/sdk \
-  --runtime /path/to/unpacked/bowero --version 0.1.0 --candidate-ref HEAD
+  --runtime /path/to/unpacked/bowero --version 0.1.0 --candidate-ref HEAD \
+  --npm-dist-dir dist
 ```
 
 1. 发布维护者确认公开 GitHub 仓库可用、Go module path 对应 `sdks/go/go.mod`，并确认 npm 包名、账号权限和发布认证。选定通过发布前矩阵的同一提交，确认 Runtime、官方 Source 插件、Go SDK 与 Node.js SDK 的兼容版本。SDK 示例使用 `0.1.0` Runtime。 [Go 模块发布](https://go.dev/doc/modules/publishing) · [npm 公开发布规则](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages/)
-2. 对该提交推送 Go 子模块标签 `sdks/go/v0.1.0`。在同一提交的 `sdks/node/` 目录执行 `npm publish --access public --registry=https://registry.npmjs.org`。从仓库外确认公开安装。已发布版本发生问题时，修复后发布新的 patch 版本。 [Go 版本标签规则](https://go.dev/ref/mod#vcs-version) · [npm 公开发布规则](https://docs.npmjs.com/creating-and-publishing-scoped-public-packages/)
+2. 对该提交推送 Go 子模块标签 `sdks/go/v0.1.0`。从同一提交的 CI 产物取 `bowero-sdk-0.1.0.tgz`，用 `shasum -a 256 -c bowero-sdk-0.1.0.tgz.sha256` 核对后执行 `npm publish ./bowero-sdk-0.1.0.tgz --access public --registry=https://registry.npmjs.org`。已发布版本发生问题时，修复后发布新的 patch 版本。 [Go 版本标签规则](https://go.dev/ref/mod#vcs-version) · [npm publish](https://docs.npmjs.com/cli/v11/commands/npm-publish/)
 3. 将 Runtime 和九种官方 Source 的匹配平台安装包发布到 GitHub Release。每种插件附清单、示例配置、兼容版本、许可证和 SHA-256。维护者从公开下载地址复验 A09 和 A17 的安装部分，核对候选包与下载包的哈希。
 4. 从干净环境执行 SDK 公开安装验收。脚本为两套 SDK 分别创建新项目，禁用本地 Go workspace 与 npm 账号配置，从公开平台安装指定版本，然后使用该 SDK 驱动匹配版本的 Runtime，并核对两个目的地的输出。把 Go module、pkg.go.dev 文档页、npm 包页、官方插件下载链接与验收结果写入发布说明。`BOWERO_NPM_PACKAGE` 为已批准并发布的实际包名。
 

@@ -3,6 +3,7 @@
 
 import argparse
 from contextlib import contextmanager
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -230,17 +231,33 @@ def candidate_artifacts(root, revision, package, version):
     return source, (cache / "cache" / "download").as_uri(), root / artifact["filename"]
 
 
+def save_npm_candidate(tarball, directory):
+    directory.mkdir(parents=True, exist_ok=True)
+    checksum = f"{tarball.name}.sha256"
+    with tempfile.TemporaryDirectory(prefix=".npm-candidate-", dir=directory) as staging:
+        staged = Path(staging) / tarball.name
+        shutil.copyfile(tarball, staged)
+        digest = hashlib.sha256(staged.read_bytes()).hexdigest()
+        (staged.parent / checksum).write_text(f"{digest}  {tarball.name}\n", encoding="ascii")
+        staged.replace(directory / tarball.name)
+        (staged.parent / checksum).replace(directory / checksum)
+    print(f"Verified npm candidate: {directory / tarball.name}", flush=True)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("npm_package", help="Expected npm package name")
     parser.add_argument("--runtime", type=Path, required=True, help="Matching release binary")
     parser.add_argument("--version", default="0.1.0", help="Version without a v prefix")
     parser.add_argument("--candidate-ref", help="Build local artifacts from this Git commit or ref")
+    parser.add_argument("--npm-dist-dir", type=Path, help="Save the verified npm candidate and checksum")
     args = parser.parse_args()
     if not re.fullmatch(r"(?:@[a-z0-9][a-z0-9_.-]*/)?[a-z0-9][a-z0-9_.-]*", args.npm_package):
         parser.error("invalid npm package name")
     if not re.fullmatch(r"\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?", args.version):
         parser.error("invalid release version")
+    if args.npm_dist_dir and not args.candidate_ref:
+        parser.error("--npm-dist-dir requires --candidate-ref")
     runtime = args.runtime.resolve(strict=True)
     reported_version = subprocess.check_output([runtime, "--version"], text=True, timeout=5).strip()
     if reported_version != f"bowero {args.version}":
@@ -252,6 +269,8 @@ def main():
             source, proxy, tarball = candidate_artifacts(root, args.candidate_ref, args.npm_package, args.version)
         verify_go(runtime, root, args.version, source, proxy)
         verify_node(runtime, root, args.npm_package, args.version, source, tarball)
+        if args.npm_dist_dir:
+            save_npm_candidate(tarball, args.npm_dist_dir)
 
 
 if __name__ == "__main__":
