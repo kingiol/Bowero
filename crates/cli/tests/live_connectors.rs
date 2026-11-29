@@ -266,6 +266,8 @@ async fn verify_telegram_bot(official: bool) {
         let message = format!("{marker}{stage}");
         let _runtime = RuntimeProcess::spawn(dir.path(), source);
         println!("Send {message} to the test bot");
+        println!("Press Enter after sending the message.");
+        wait_for_operator_confirmation();
         wait_for_count(
             dir.path(),
             &format!("data_type='telegram.update.v1' AND json_extract(record_json, '$.payload.message.text') = '{message}'"),
@@ -446,10 +448,14 @@ async fn verify_gmail(official: bool) {
 fn confirm_gmail_message(subject: &str) {
     println!("Ensure the email with subject {subject} is in the test Inbox.");
     println!("Press Enter after the message is visible in the Inbox.");
+    wait_for_operator_confirmation();
+}
+
+fn wait_for_operator_confirmation() {
     io::stdout().flush().unwrap();
     assert!(
         io::stdin().read_line(&mut String::new()).unwrap() > 0,
-        "Gmail live acceptance requires an interactive terminal"
+        "Live acceptance requires an interactive terminal"
     );
 }
 

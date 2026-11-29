@@ -19,7 +19,7 @@ export BOWERO_TELEGRAM_BOT_TOKEN="$(cat "$HOME/.config/bowero/telegram.token")"
 cargo test --locked -p bowero --test live_connectors official_telegram_bot -- --ignored --exact --nocapture
 ```
 
-Open the bot's private chat, click **Start**, and send each of the three test messages as the terminal prints it. The test runs the built-in Source, switches to the official plugin, then switches back using the same state. It checks that the offset advances and that every marker is stored exactly once.
+Open the bot's private chat, click **Start**, and send each of the three test messages as the terminal prints it. Press Enter after each message is sent. The test runs the built-in Source, switches to the official plugin, then switches back using the same state. It checks that the offset advances and that every marker is stored exactly once.
 
 ## Gmail authorization
 
