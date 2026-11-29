@@ -171,7 +171,7 @@ bash scripts/verify-source-packages.sh dist/bowero-0.1.0-macos-arm64.tar.gz \
   target/release/examples/embedded
 ```
 
-Linux 上将包名后缀换成 `linux-x86_64`。验证脚本检查十个归档的 SHA-256、九个插件的二进制版本及示例配置，并让 CLI 和 Embedded 分别运行独立解包的 JSONL 插件，再复用状态运行。真实服务联调使用各包的 `pipeline.yaml`，按包内说明配置测试端点。PostgreSQL 样例可用 `page_size: 2` 读取至少五条合成记录，再沿用 `--state-dir` 重跑。S3 测试 bucket 至少配置两个跨列举页的 JSONL 对象，并设置一个不应被读取的相邻 prefix。更改一个对象后重跑，核对 SQLite 中的记录 ID 和版本。 [PostgreSQL 插件样例](../examples/official/postgres_snapshot/README.md) · [S3 插件样例](../examples/official/s3_jsonl/README.md)
+Linux 上将包名后缀换成 `linux-x86_64`。Linux 发布构建和安装验收使用 Ubuntu 22.04 x86_64，glibc 基线为 2.35。验证脚本检查十个归档的 SHA-256、九个插件的二进制版本及示例配置，并让 CLI 和 Embedded 分别运行独立解包的 JSONL 插件，再复用状态运行。真实服务联调使用各包的 `pipeline.yaml`，按包内说明配置测试端点。PostgreSQL 样例可用 `page_size: 2` 读取至少五条合成记录，再沿用 `--state-dir` 重跑。S3 测试 bucket 至少配置两个跨列举页的 JSONL 对象，并设置一个不应被读取的相邻 prefix。更改一个对象后重跑，核对 SQLite 中的记录 ID 和版本。 [PostgreSQL 插件样例](../examples/official/postgres_snapshot/README.md) · [S3 插件样例](../examples/official/s3_jsonl/README.md)
 
 用 `live_connectors` 验收解包后的 GitHub Issues、JetStream、Gmail 和 Telegram 时，把 Runtime 和对应的官方 Source 解到同一个目录，保留归档内的目录名。`BOWERO_LIVE_CANDIDATE` 指向该目录的绝对路径。再设置 `BOWERO_LIVE_EMBEDDED` 为预构建示例宿主的绝对路径，可以在 Embedded 下执行同一用例。
 

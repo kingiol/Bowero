@@ -1,6 +1,6 @@
 # Bowero Developer Preview 快速开始
 
-选择与你的机器匹配的发行包，macOS 使用 `macos-arm64`，Linux 使用 `linux-x86_64`。解包后进入包含 `bowero` 和本文件的目录。用 `./bowero --version` 确认版本为 `0.1.0`。
+选择与你的机器匹配的发行包，macOS 使用 `macos-arm64`，Linux 使用 `linux-x86_64`。Linux 包要求 glibc 2.35 或以上。解包后进入包含 `bowero` 和本文件的目录。用 `./bowero --version` 确认版本为 `0.1.0`。
 
 ## 读取第一条记录
 

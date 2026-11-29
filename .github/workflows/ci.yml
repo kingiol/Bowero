@@ -14,7 +14,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - runner: ubuntu-24.04
+          # Build and run the release binaries against the glibc 2.35 baseline.
+          - runner: ubuntu-22.04
             target: linux-x86_64
           - runner: macos-15
             target: macos-arm64
