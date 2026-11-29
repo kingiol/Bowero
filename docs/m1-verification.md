@@ -4,6 +4,8 @@
 
 2026-11-29 双平台 CI 和 macOS Embedded 的 Telegram 真实联调已通过。Linux Telegram 真实联调、公开发布、公开安装复验及开发者试用暂缓，继续保留在正式验收清单中。
 
+个人活动 Pipeline 的五种 Source 已通过配置校验。本地运行其中的 JSONL 与 Webhook，用同一状态目录从 CLI 切换到 Rust Embedded。重复发送相同 Webhook 请求只产生一条记录，切换后仍能接收新的事件。JSONL 与 SQLite 的五条记录完整一致。 [个人活动 Pipeline 示例](../examples/live/README.md#personal-activity-pipeline)
+
 | 验收 | 当前证据 | 后续证据 |
 | --- | --- | --- |
 | A01 双入口与重跑 | macOS 上实际运行 CLI 和 Rust Embedded，各产生三条 JSONL 和 SQLite 记录。记录 ID、来源和载荷一致。相同状态重跑不增加行数。Linux x86_64 断网容器中重新运行发行包与 Embedded 示例，记录仍一致，重跑后每个目的地仍是三条。 |  |

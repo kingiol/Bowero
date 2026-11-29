@@ -9,6 +9,48 @@ Run each example with its own local state directory. Resolved relative paths are
 | `gmail.yaml` | Follow the local consent workflow below. |
 | `webhook.yaml` | Set `BOWERO_WEBHOOK_TOKEN`, then POST JSON to `http://127.0.0.1:7799/events` with a Bearer token and an `Idempotency-Key`. |
 | `jetstream.yaml` | Start a JetStream-enabled broker, create stream `BOWERO`, create durable pull consumer `BOWERO_WORKER` with explicit ACK, then publish test messages to a subject in the stream. |
+| `personal-activity.yaml` | Run local JSONL, Gmail, GitHub Issues, Telegram Bot and HTTP Webhook in the same Pipeline. |
+
+## Personal activity Pipeline
+
+The same Pipeline writes records from five Sources into a local JSONL file and SQLite database. Work from a checkout with the repository directory layout intact.
+
+1. Complete Gmail consent using the instructions below. Keep the generated `examples/live/gmail.credentials.json` and export `BOWERO_GMAIL_ACCOUNT` in the Runtime terminal.
+2. Follow the Telegram guide and export `BOWERO_TELEGRAM_BOT_TOKEN` in the same terminal. Run one consumer for that bot. [Telegram Bot setup](../official/telegram_bot/README.md)
+3. Set `repository` in `personal-activity.yaml` to a public GitHub repository with Issues enabled. [Standalone GitHub sample](github.yaml)
+
+From the repository root, create the local Webhook token and validate the Pipeline. Omit `--once` when starting it, as it includes continuous Sources.
+
+```bash
+mkdir -p .state/personal-activity
+test -s .state/personal-activity/webhook.token || (
+  umask 077
+  python3 -c 'import secrets; print(secrets.token_hex(24))' > .state/personal-activity/webhook.token
+)
+export BOWERO_WEBHOOK_TOKEN="$(cat .state/personal-activity/webhook.token)"
+cargo run --locked -p bowero -- validate examples/live/personal-activity.yaml
+cargo run --locked -p bowero -- run examples/live/personal-activity.yaml --state-dir .state/personal-activity
+```
+
+Send a test event from another terminal in the repository root. Sending the same command twice returns `202` both times and stores one row for that key. Query SQLite after the destinations have written the records. The `local_fixture` Source produces three rows and `events` produces one for this test. Counts from the connected services depend on their contents.
+
+```bash
+curl --fail-with-body --silent --show-error --write-out '%{http_code}\n' \
+  -H "Authorization: Bearer $(cat .state/personal-activity/webhook.token)" \
+  -H 'Content-Type: application/json' \
+  -H 'Idempotency-Key: personal-activity-001' \
+  -d '{"title":"Runtime connected","category":"activity"}' \
+  http://127.0.0.1:7799/events
+sqlite3 examples/live/output/personal-activity.db \
+  'SELECT source_instance_id, data_type, count(*) FROM records GROUP BY source_instance_id, data_type ORDER BY source_instance_id, data_type;'
+```
+
+The JSONL output is `examples/live/output/personal-activity.jsonl`. To switch hosts, stop the CLI with Ctrl+C, then run the Embedded example with the same configuration, environment and state directory.
+
+```bash
+cargo run --locked -p bowero-runtime --example embedded -- \
+  examples/live/personal-activity.yaml --state-dir .state/personal-activity
+```
 
 ## Telegram live acceptance
 
