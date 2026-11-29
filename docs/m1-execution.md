@@ -177,6 +177,8 @@ Linux 上将包名后缀换成 `linux-x86_64`。验证脚本检查十个归档�
 
 ## 公开发布与安装验收
 
+公开发布说明以 [0.1.0 Developer Preview 草案](releases/0.1.0.md) 为起点。发布验收后将公开下载地址、SDK 包页和实际安装结果补入说明。
+
 Runtime 构建后，`scripts/package-runtime.sh` 将可执行文件、[Quickstart](../QUICKSTART.md)、离线样例和外部插件模板装入发行包。脚本也生成目标平台的 `THIRD_PARTY`，包含 Cargo 锁定依赖的许可证索引和随依赖分发的声明文件。发布维护者在解包后核对许可证，并从发行包直接运行两个样例。
 
 发布前用 `--candidate-ref` 在临时 Git 仓库生成 Go 子模块标签和 npm tarball，再从仓库外的项目安装精确版本。Runtime 参数指向由该提交构建并解包的二进制。GitHub CI 会对两个目标平台运行这个检查，并将 Linux 任务中已验证的 npm tarball 和 SHA-256 放入对应构建产物。候选验收通过后，用同一脚本的默认模式验证公开 Registry。

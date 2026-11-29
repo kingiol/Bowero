@@ -53,4 +53,4 @@ sqlite3 .state/telegram/runtime.db "SELECT id, error_code FROM sources WHERE id 
 | `telegram_access` | 核对 Token 仍有效，并让该 Bot 只由一个 Pipeline 轮询。已配置 Webhook 的 Bot 需先结束 Webhook 集成才能使用 `getUpdates`。 [Webhook 状态](https://core.telegram.org/bots/api#getwebhookinfo) |
 | 测试文本未入库 | 确认私聊的是刚创建的 Bot，已点击 **Start**，并在 Runtime 运行时发送了测试文本。再检查 `output/telegram.db` 和 Source 错误码。 |
 
-需要更换同一 Bot 的 Token 时，停止 Pipeline，在 BotFather 撤销旧 Token 并取得新 Token，更新本机文件并重新导出环境变量。用同一配置与状态目录启动。切换内置 Source 和官方插件时，先停止并排空待投递队列，再保留 Pipeline ID、Source 实例名、Bot、目的地及状态目录。 [Telegram Token 管理](https://core.telegram.org/bots/tutorial#obtain-your-bot-token)
+如果 Token 已通过聊天发送或以其他方式泄露，先停止 Pipeline，在 BotFather 撤销旧 Token，再用 `/token` 为同一 Bot 生成新 Token。覆盖本机文件，重新导出环境变量，再用同一配置与状态目录启动。切换内置 Source 和官方插件时，先停止并排空待投递队列，再保留 Pipeline ID、Source 实例名、Bot、目的地及状态目录。 [Telegram Token 管理](https://core.telegram.org/bots/features#generating-an-authentication-token)
