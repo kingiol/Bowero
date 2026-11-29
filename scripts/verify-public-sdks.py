@@ -113,14 +113,24 @@ def standalone(runtime, directory, source):
                     process.kill()
                     process.wait()
 
+    expected = [
+        ("1", {"title": "Morning notes"}),
+        ("2", {"title": "Open source issue"}),
+        ("3", {"title": "Project recap"}),
+    ]
+    delivered = []
     for output, table in (("activity.db", "records"), ("plugin.db", "output")):
         path = fixture / "output" / output
         if not path.is_file():
             raise RuntimeError(f"Standalone did not write {output}")
         with sqlite3.connect(path) as db:
-            count = db.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
-            if count != 3:
-                raise RuntimeError(f"Expected three rows in {output}, found {count}")
+            records = [json.loads(row[0]) for row in db.execute(f"SELECT record_json FROM {table}")]
+        records.sort(key=lambda record: record["source"]["external_id"])
+        if [(record["source"]["external_id"], record["payload"]) for record in records] != expected:
+            raise RuntimeError(f"{output} did not contain the three expected records")
+        delivered.append(records)
+    if delivered[0] != delivered[1]:
+        raise RuntimeError("SQLite and the external Sink delivered different records")
 
 
 def go_environment(cache, proxy="https://proxy.golang.org", sum_db="sum.golang.org"):
