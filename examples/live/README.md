@@ -4,11 +4,22 @@ Run each example with its own local state directory. Resolved relative paths are
 
 | Example | Setup |
 | --- | --- |
-| `telegram.yaml` | Set `BOWERO_TELEGRAM_BOT_TOKEN` for a dedicated bot using long polling and send it a test message. |
+| `telegram.yaml` | Create a dedicated long-polling bot and save its token locally. [Telegram Bot setup](../official/telegram_bot/README.md) |
 | `github.yaml` | Replace `owner/repo` with a public repository with issues. Optionally configure a token through `${secret:BOWERO_GITHUB_TOKEN}`. |
 | `gmail.yaml` | Follow the local consent workflow below. |
 | `webhook.yaml` | Set `BOWERO_WEBHOOK_TOKEN`, then POST JSON to `http://127.0.0.1:7799/events` with a Bearer token and an `Idempotency-Key`. |
 | `jetstream.yaml` | Start a JetStream-enabled broker, create stream `BOWERO`, create durable pull consumer `BOWERO_WORKER` with explicit ACK, then publish test messages to a subject in the stream. |
+
+## Telegram live acceptance
+
+Create a dedicated bot and save its token as described in the Telegram Source guide. From the repository root, run this interactive acceptance test. [Telegram Bot setup](../official/telegram_bot/README.md)
+
+```bash
+export BOWERO_TELEGRAM_BOT_TOKEN="$(cat "$HOME/.config/bowero/telegram.token")"
+cargo test --locked -p bowero --test live_connectors official_telegram_bot -- --ignored --exact --nocapture
+```
+
+Open the bot's private chat, click **Start**, and send each of the three test messages as the terminal prints it. The test runs the built-in Source, switches to the official plugin, then switches back using the same state. It checks that the offset advances and that every marker is stored exactly once.
 
 ## Gmail authorization
 
