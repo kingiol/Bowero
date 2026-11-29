@@ -19,11 +19,11 @@
 | M1b 可靠交付与基础来源 | Telegram Bot、GitHub Issues、Gmail、Webhook、JetStream 和本地 JSONL。Standalone 提供本机控制 API | 源端确认、限流、Gmail 授权与增量同步、进程中断、目的地独立恢复、鉴权和启停 |
 | M1c 开发者预览候选 | 补齐 HTTP JSON Poller、PostgreSQL 和 S3 兼容对象存储。交付九种官方 Source 插件、Go 与 Node.js SDK 候选包、模板和 Quickstart | 九类代表 Source 通过候选验收，两平台安装官方插件，原有内置形态保持交付语义，两个 SDK 候选版本能驱动真实 Runtime |
 
-M1a 是内部样板，M1b 可用于团队试运行，M1c 交付开发者预览候选版。Linux Telegram 真实联调、公开发布、公开安装复验与开发者试用后续安排。 [M1 签收条件](m1-execution.md#m1-签收条件)
+M1a 是内部样板，M1b 可用于团队试运行，M1c 交付开发者预览候选版。Linux Telegram 真实联调、公开发布、公开安装复验与开发者试用后续安排。 [M1 签收条件](../milestones/m1/execution.md#m1-签收条件)
 
 ## 阶段间依赖与投入决定
 
-- **启动 M1。** 产品负责人批准面向桌面和本地优先开发者的活动管道。维护者批准 Bowero 暂名、外部插件和本地交付契约。Gmail 首发验证采用开发者自带 OAuth Client。Go Module、npm 包与官方 Source 插件在首发阶段验证公开分发能力。 [九类来源清单](runtime-spec.md#来源与目的地)
+- **启动 M1。** 产品负责人批准面向桌面和本地优先开发者的活动管道。维护者批准 Bowero 暂名、外部插件和本地交付契约。Gmail 首发验证采用开发者自带 OAuth Client。Go Module、npm 包与官方 Source 插件在首发阶段验证公开分发能力。 [九类来源清单](../reference/runtime-spec.md#来源与目的地)
 - **进入 M2。** 优先验证一项重复需求能通过 Studio 降低配置负担。若至少两位试用者未复用第二种来源或第二条管道，先记录阻塞原因并修复 M1 入门或缩小 Studio 的工作流。Swift SDK 在此阶段验证真机或桌面宿主的生命周期，后续移动端支持由实际平台能力决定。
 - **进入 M3。** 先确认上层最常见的查询与订阅用法。上层 Person Agent 作为消费方，可以使用已有的 Provider 和推理框架。向量存储和自动触发在有真实使用证据时立项。
 - **进入 M4。** 在至少两个独立插件通过当前协议验证后，稳定兼容测试和目录。首次公开目录明确支持平台、协议版本、来源、维护状态与声明权限。

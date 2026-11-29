@@ -18,7 +18,7 @@ Embedded Rust SDK                         Standalone CLI
              +----- accept / checkpoint --+
 ```
 
-Embedded 由应用负责生命周期，通过 Rust SDK 加载、启停和获取状态。Standalone 使用同一 Host 与 Core。前台 `run` 适合终端或服务管理器。常驻 `serve` 加载一份本地 Pipeline，并为 Go 与 Node.js SDK 提供只绑定 loopback 的控制 API。配置和连接器凭据通过本地文件与环境注入。两种入口均执行相同的校验、调度和停止流程。Standalone 控制 API 与 Webhook 输入各自监听独立地址。
+Embedded 由应用负责生命周期，通过 Rust SDK 加载、启停和获取状态。Standalone 使用同一 Host 与 Core。前台 `run` 适合终端或服务管理器。常驻 `serve` 加载一份本地 Pipeline，并为 Go、Node.js 和 Python SDK 提供只绑定 loopback 的控制 API。配置和连接器凭据通过本地文件与环境注入。两种入口均执行相同的校验、调度和停止流程。Standalone 控制 API 与 Webhook 输入各自监听独立地址。
 
 支持单实例独占状态目录，输出文件也执行独占锁。两种模式可分别运行相同配置，比较结果时要分开输出目录。选一个状态目录后，可在停稳并保留相同输出位置的前提下切换启动入口。M1 支持经过 CI 验证的 macOS arm64 和 Linux x86_64。进程常驻由用户的系统服务工具管理。
 
@@ -35,11 +35,11 @@ Embedded 由应用负责生命周期，通过 Rust SDK 加载、启停和获取�
 
 启停请求不携带配置。重复同方向请求在进行中返回 202 并复用当前操作。SDK 将 200 与 202 视为成功，并通过状态接口查询最终结果。各 `/v1/` 请求使用 `Authorization: Bearer`，服务端凭据从 `BOWERO_CONTROL_TOKEN` 读取。缺少服务端凭据时 `serve` 拒绝启动。API 错误 JSON 由 `code` 与脱敏的 `message` 组成，至少包括 `unauthorized`（401）和 `lifecycle_conflict`（409）。控制凭据不会默认传入子进程。
 
-Go SDK 提供 `Status(ctx)`、`Start(ctx)`、`Stop(ctx)`。Node.js SDK 提供 `status(options)`、`start(options)`、`stop(options)`，支持 `AbortSignal`。客户端按请求配置超时或取消。请求已被 Host 受理时，即使客户端超时，已开始的状态迁移也会继续。调用者可以重新查询状态。两种 SDK 通过同一控制 API 工作，输出记录通过该 Pipeline 的 Sink 提供给应用。
+Go SDK 提供 `Status(ctx)`、`Start(ctx)`、`Stop(ctx)`。Node.js SDK 提供 `status(options)`、`start(options)`、`stop(options)`，支持 `AbortSignal`。[Python SDK](../../sdks/python/README.md) 提供同步的 `status()`、`start()`、`stop()` 和 `records()`，通过客户端的 `timeout` 设置网络套接字超时。三个 SDK 使用同一套 HTTP API。请求已被 Host 受理时，即使客户端超时，已开始的状态迁移也会继续，调用者可以重新查询状态。
 
 桌面宿主可传入 `--listen 127.0.0.1:0 --no-start --supervised`。监听就绪后，`stdout` 输出一行 `{"event":"ready","address":"127.0.0.1:PORT"}`。宿主关闭子进程 stdin 后，Runtime 停止接收控制请求并执行优雅停机。
 
-`--records-sink NAME` 为选定的内置 SQLite Sink 启用 `GET /v1/records`。可选 `limit` 为 1 到 100，默认 50。响应包含 `records` 与 `next_cursor`。后续请求以 `cursor` 返回上次值。响应受字节上限限制，页内记录数可少于 `limit`。空页可以保留游标供下次轮询。游标所指记录被清除或所属序列已更换时，用 `410 record_cursor_expired` 提示客户端重新同步。 [自托管 HTTPS 网关](../examples/server/README.md)
+`--records-sink NAME` 为选定的内置 SQLite Sink 启用 `GET /v1/records`。可选 `limit` 为 1 到 100，默认 50。响应包含 `records` 与 `next_cursor`。后续请求以 `cursor` 返回上次值。响应受字节上限限制，页内记录数可少于 `limit`。空页可以保留游标供下次轮询。游标所指记录被清除或所属序列已更换时，用 `410 record_cursor_expired` 提示客户端重新同步。 [自托管 HTTPS 网关](../../examples/server/README.md)
 
 ## 来源与目的地
 
@@ -52,7 +52,7 @@ Go SDK 提供 `Status(ctx)`、`Start(ctx)`、`Stop(ctx)`。Node.js SDK 提供 `s
 | 消息队列与事件流 | `nats_jetstream` | 使用预置 stream 与 durable pull consumer、显式 ACK。以 Source Instance 和 stream sequence 去重，持久受理后 ACK，重复投递仍可 ACK。重建 stream 后使用新 Source Instance。上游保留期限纳入恢复窗口。 [NATS JetStream Pull Consumers](https://docs.nats.io/learn/jetstream/pull-consumers) |
 | 本地文件 | `local_jsonl` | 离线基线与本地实例，导入固定的 UTF-8 JSONL 快照。版本用文件内容哈希标识，以哈希与行号识别记录，受理后更新读取进度。输入变化时重新导入新快照。 |
 
-Pipeline 用 `type: external` 加载 Source 插件清单。仓库提供可独立运行的协议 v1 Python 示例和协议 v2 官方 Source。Rust 宿主也能直接注册原生 Source。 [插件协议](../protocol/README.md) · [Bowero 词汇表](../GLOSSARY.md)
+Pipeline 用 `type: external` 加载 Source 插件清单。仓库提供可独立运行的协议 v1 Python 示例和协议 v2 官方 Source。Rust 宿主也能直接注册原生 Source。 [插件协议](../../protocol/README.md) · [Bowero 词汇表](../../GLOSSARY.md)
 
 ### M1 首发新增来源
 
@@ -159,7 +159,7 @@ processors: []
 
 插件与内置组件使用同一工厂注册、Pipeline 实例配置、校验、交付和状态逻辑。一个应用可创建同类型的多个实例。Rust SDK 提供加载、启动、读取状态和停止四个宿主操作，原生工厂支持 Source、Processor、Sink。M1 的外部进程角色为 Source 与 Sink。第一个可运行切片用工作区外的外部 Source 与 Sink 验证入口。Rust 生命周期实现与 CLI 信号处理共用 Host 的停止路径。
 
-Rust 宿主先在 `Registry::default()` 上注册工厂，再将 Registry 传给 `LoadedPipeline::load`。原生 Source 可通过 `SourceContext::accept` 一并提交记录和 cursor。原生 Sink 写入成功后返回 `Ok(())`，需要重试时用同一 `delivery_id` 识别重复写入。用 `cargo test --locked -p bowero-runtime --test native_plugins` 验证三种角色、来源实例隔离和重启恢复。 [原生插件用例](../crates/runtime/tests/native_plugins.rs)
+Rust 宿主先在 `Registry::default()` 上注册工厂，再将 Registry 传给 `LoadedPipeline::load`。原生 Source 可通过 `SourceContext::accept` 一并提交记录和 cursor。原生 Sink 写入成功后返回 `Ok(())`，需要重试时用同一 `delivery_id` 识别重复写入。用 `cargo test --locked -p bowero-runtime --test native_plugins` 验证三种角色、来源实例隔离和重启恢复。 [原生插件用例](../../crates/runtime/tests/native_plugins.rs)
 
 外部程序由显式路径、参数数组和配置启动，执行时直接传递参数。用 JSON-RPC 2.0 请求响应，每行一条 JSON，`stdout` 专用于协议，`stderr` 由宿主限制体积并默认隐藏正文。每个子进程单次仅一条在途请求。首次请求 `initialize` 交换 `protocol_version: 1`、角色和组件配置，版本或角色不匹配立即终止。宿主限制每帧 4 MiB，默认单次调用 5 秒超时。超时、非法帧或异常退出清理子进程，将错误映射到该组件。 [JSON-RPC 2.0](https://www.jsonrpc.org/specification)
 
@@ -174,4 +174,4 @@ Rust 宿主先在 `Registry::default()` 上注册工厂，再将 Registry 传给
 
 最小清单包含 `type`、版本、角色、协议版本、入口、参数、配置字段和需要的凭据名称。Pipeline 中的 `manifest` 路径相对于 Pipeline 文件解析，清单中的相对可执行入口相对于清单文件解析，以便插件目录整体移动。外部 Source 的 `source.plugin` 使用清单中声明的组件类型。Host 启动进程时清空继承环境，仅传递运行所需白名单和为该插件显式配置的凭据。只运行使用者信任的程序。网络与文件访问权限由操作系统账号和部署约束决定，插件清单提供可审查说明。
 
-[文档索引](../README.md) · [M1 实施与验收](m1-execution.md)
+[文档索引](../README.md) · [M1 实施与验收](../milestones/m1/execution.md)

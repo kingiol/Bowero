@@ -1,19 +1,19 @@
 # M1 实施与验收
 
-M1 让开发者在 macOS 或 Linux 上运行、嵌入和扩展同一条管道。M1 覆盖九个来源类别，每类一个代表 Source，九种 Source 均可通过官方插件独立安装。M1 同时交付 Rust Embedded SDK 和可按版本安装的 Go 与 Node.js SDK 候选包。目标版本为 `0.1.0` Developer Preview，公开发布另行安排。 [来源清单与部署契约](runtime-spec.md#来源与目的地)
+M1 让开发者在 macOS 或 Linux 上运行、嵌入和扩展同一条管道。M1 覆盖九个来源类别，每类一个代表 Source，九种 Source 均可通过官方插件独立安装。M1 同时交付 Rust Embedded SDK 和可按版本安装的 Go 与 Node.js SDK 候选包。目标版本为 `0.1.0` Developer Preview，公开发布另行安排。 [来源清单与部署契约](../../reference/runtime-spec.md#来源与目的地)
 
 ## M1 签收条件
 
 完成 A01–A09、A11–A12 与 A14–A18 的候选验收。A09 使用两平台候选归档验收安装和运行。A17 的 Telegram 真实联调用 macOS 的 CLI 和 Rust Embedded 验收。Go 与 Node.js SDK 均需在仓库外安装候选版本，并驱动同版 Runtime 完成 A11。
 
-Linux Telegram 真实联调、公开发布、公开安装复验（包括 A13）和开发者试用（A10）列为后续事项。公开分发仍按发布流程验证版本、归档校验和及安装结果。试用结果用于指导入门改进和后续产品投入。 [候选验收证据](m1-verification.md)
+Linux Telegram 真实联调、公开发布、公开安装复验（包括 A13）和开发者试用（A10）列为后续事项。公开分发仍按发布流程验证版本、归档校验和及安装结果。试用结果用于指导入门改进和后续产品投入。 [候选验收证据](verification.md)
 
 ## 开始实施前
 
 | 责任 | 需确认的决定 | 验收证据 |
 | --- | --- | --- |
-| 产品负责人 | 首批用户、个人活动样例、九类代表 Source 和官方插件化 | 以 [产品规格](product-spec.md) 和 [路线图](roadmap.md) 作为评审记录 |
-| 技术维护者 | 持久受理后确认、共享 Runtime、官方插件形态与向后兼容、Go 与 Node.js 本机客户端方案 | 通过 [运行时契约](runtime-spec.md) 与 [Monorepo 架构](architecture.md) 评审，记录批准日期与偏差 |
+| 产品负责人 | 首批用户、个人活动样例、九类代表 Source 和官方插件化 | 以 [产品规格](../../planning/product-spec.md) 和 [路线图](../../planning/roadmap.md) 作为评审记录 |
+| 技术维护者 | 持久受理后确认、共享 Runtime、官方插件形态与向后兼容、Go 与 Node.js 本机客户端方案 | 通过 [运行时契约](../../reference/runtime-spec.md) 与 [Monorepo 架构](../../reference/architecture.md) 评审，记录批准日期与偏差 |
 | 发布维护者 | 目标平台、MIT 发布范围、公开 Go Module 路径与 npm 包名 | 名称和针对指定平台的发布权限、依赖及包内容许可检查 |
 
 本地离线开发需要 Rust/Cargo、Python 3、SQLite CLI 和 curl。SDK 构建和验收另外需要 Go、Node.js 和 npm。交付绑定的 Rust 工具链和所有 Rust 依赖在 M1-01 锁定，M1-06 锁定两种客户端 SDK 的最低支持版本并在 CI 验证。真实联调需要专用 Telegram Bot 和测试聊天、公开 GitHub 测试仓库、启用 JetStream 的 NATS 实例，以及启用 Gmail API 的 Google Cloud 项目、其 Desktop OAuth Client 与专用 Gmail 测试邮箱。GitHub 默认匿名读取，遇限流可使用最小权限测试凭据。Webhook 与 Gmail 联调使用合成内容。凭据从专用环境变量或权限受限的本地文件注入，产物仅保存脱敏输出。
@@ -77,34 +77,7 @@ diff -u "$demo_dir/standalone.records" "$demo_dir/embedded.records"
 
 ### 在独立 Rust 应用中嵌入
 
-用 `cargo package --locked -p bowero-runtime` 生成 `bowero-runtime-0.1.0.crate`。解包到独立应用根目录，在应用的 `Cargo.toml` 中加入以下依赖，并将离线样例的 `pipeline.yaml` 和 `input.jsonl` 复制到应用根目录。
-
-```toml
-[dependencies]
-bowero-runtime = { path = "./bowero-runtime-0.1.0" }
-tokio = { version = "1", features = ["macros", "rt-multi-thread", "signal"] }
-```
-
-将以下内容保存为 `src/main.rs`。运行 `cargo run` 后，用另一个终端查询 `output/activity.db`，预期有三条记录。按 Ctrl+C 等待 Runtime 停止，再复用同一 `.state` 重启，记录数仍为三。
-
-```rust
-use bowero_runtime::{LoadedPipeline, Registry, Runtime};
-
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn std::error::Error>> {
-    let pipeline = LoadedPipeline::load("pipeline.yaml", Registry::default())?;
-    let runtime = Runtime::open(pipeline, ".state")?;
-    runtime.start(false).await?;
-    tokio::select! {
-        result = runtime.wait() => result?,
-        signal = tokio::signal::ctrl_c() => {
-            signal?;
-            runtime.shutdown().await?;
-        }
-    }
-    Ok(())
-}
-```
+从独立 Rust 应用验证进程内加载、运行及重启。 [Rust 嵌入指南](../../guides/embed-in-rust.md)
 
 ### 在 macOS 上断点调试
 
@@ -117,7 +90,7 @@ cp examples/offline/{pipeline.yaml,input.jsonl} "$debug_dir/"
 lldb -- target/debug/bowero run "$debug_dir/pipeline.yaml" --once --state-dir "$debug_dir/state"
 ```
 
-在 LLDB 中对 `State::accept` 内的第一条语句设置断点。本地版本可用 `breakpoint set --file state.rs --line 244`，随后执行 `run` 和 `bt 5`。命中后可看到 `SourceContext::try_accept` 调用 SQLite 受理事务。输入与 checkpoint 的持久化放在同一事务中。用 `breakpoint disable 1` 后 `continue` 让样例运行结束，再用 `sqlite3 "$debug_dir/output/activity.db" 'SELECT count(*) FROM records;'` 核对结果。 [受理事务代码](../crates/runtime/src/state.rs)
+在 LLDB 中对 `State::accept` 内的第一条语句设置断点。本地版本可用 `breakpoint set --file state.rs --line 244`，随后执行 `run` 和 `bt 5`。命中后可看到 `SourceContext::try_accept` 调用 SQLite 受理事务。输入与 checkpoint 的持久化放在同一事务中。用 `breakpoint disable 1` 后 `continue` 让样例运行结束，再用 `sqlite3 "$debug_dir/output/activity.db" 'SELECT count(*) FROM records;'` 核对结果。 [受理事务代码](../../../crates/runtime/src/state.rs)
 
 ## 发布验证矩阵
 
@@ -164,7 +137,7 @@ export BOWERO_BIN="$(pwd)/target/debug/bowero"
 (cd sdks/node && npm test && npm pack --dry-run)
 ```
 
-真实联调从 `BOWERO_TELEGRAM_BOT_TOKEN`、`BOWERO_GITHUB_REPOSITORY`（`owner/repo`）和 `BOWERO_NATS_URL` 读取输入。可选 `BOWERO_GITHUB_TOKEN` 供限流或仓库访问使用。Gmail 读 `BOWERO_GMAIL_ACCOUNT` 和 `BOWERO_GMAIL_CREDENTIALS_FILE`，通过真实来源示例中的授权说明配置。Telegram 操作者将用例打印的标记发送给专用 Bot。Gmail 操作者在终端按提示发送两封标记邮件，分别在首次启动前和停机期间确认邮件出现在测试 Inbox。JetStream 用例在专用测试实例创建独立 stream、subject 和 consumer，发布 3 条并清理测试资源。Webhook 检查归入 `acceptance`，由测试进程在临时端口启动。保存验收时间、版本或提交、平台、用例 ID、预期、实际与证据路径。 [真实来源配置](../examples/live/README.md)
+真实联调从 `BOWERO_TELEGRAM_BOT_TOKEN`、`BOWERO_GITHUB_REPOSITORY`（`owner/repo`）和 `BOWERO_NATS_URL` 读取输入。可选 `BOWERO_GITHUB_TOKEN` 供限流或仓库访问使用。Gmail 读 `BOWERO_GMAIL_ACCOUNT` 和 `BOWERO_GMAIL_CREDENTIALS_FILE`，通过真实来源示例中的授权说明配置。Telegram 操作者将用例打印的标记发送给专用 Bot。Gmail 操作者在终端按提示发送两封标记邮件，分别在首次启动前和停机期间确认邮件出现在测试 Inbox。JetStream 用例在专用测试实例创建独立 stream、subject 和 consumer，发布 3 条并清理测试资源。Webhook 检查归入 `acceptance`，由测试进程在临时端口启动。保存验收时间、版本或提交、平台、用例 ID、预期、实际与证据路径。 [真实来源配置](../../../examples/live/README.md)
 
 `official_github_issues` 用一个稳定且含 Issue 的公开仓库，比较独立的内置和插件扫描，再复用内置状态在两种形态间切换。`official_jetstream_redelivery` 在重投验证后复用同一消费者切换两次，继续发布消息，并用独立消费者重放同一批消息对照输出。`official_telegram_bot` 每次切换后提示发送下一条标记消息，核对 offset 和已保存消息。`official_gmail` 在内置形态完成首次同步，停机收件后用插件继续增量，再切回内置，并与一次独立插件扫描比较标记邮件。
 
@@ -177,15 +150,15 @@ bash scripts/verify-source-packages.sh dist/bowero-0.1.0-macos-arm64.tar.gz \
   target/release/examples/embedded
 ```
 
-Linux 上将包名后缀换成 `linux-x86_64`。Linux 发布构建和安装验收使用 Ubuntu 22.04 x86_64，glibc 基线为 2.35。验证脚本检查十个归档的 SHA-256、九个插件的二进制版本及示例配置，并让 CLI 和 Embedded 分别运行独立解包的 JSONL 插件，再复用状态运行。真实服务联调使用各包的 `pipeline.yaml`，按包内说明配置测试端点。PostgreSQL 样例可用 `page_size: 2` 读取至少五条合成记录，再沿用 `--state-dir` 重跑。S3 测试 bucket 至少配置两个跨列举页的 JSONL 对象，并设置一个不应被读取的相邻 prefix。更改一个对象后重跑，核对 SQLite 中的记录 ID 和版本。 [PostgreSQL 插件样例](../examples/official/postgres_snapshot/README.md) · [S3 插件样例](../examples/official/s3_jsonl/README.md)
+Linux 上将包名后缀换成 `linux-x86_64`。Linux 发布构建和安装验收使用 Ubuntu 22.04 x86_64，glibc 基线为 2.35。验证脚本检查十个归档的 SHA-256、九个插件的二进制版本及示例配置，并让 CLI 和 Embedded 分别运行独立解包的 JSONL 插件，再复用状态运行。真实服务联调使用各包的 `pipeline.yaml`，按包内说明配置测试端点。PostgreSQL 样例可用 `page_size: 2` 读取至少五条合成记录，再沿用 `--state-dir` 重跑。S3 测试 bucket 至少配置两个跨列举页的 JSONL 对象，并设置一个不应被读取的相邻 prefix。更改一个对象后重跑，核对 SQLite 中的记录 ID 和版本。 [PostgreSQL 插件样例](../../../examples/official/postgres_snapshot/README.md) · [S3 插件样例](../../../examples/official/s3_jsonl/README.md)
 
 用 `live_connectors` 验收解包后的 GitHub Issues、JetStream、Gmail 和 Telegram 时，把 Runtime 和对应的官方 Source 解到同一个目录，保留归档内的目录名。`BOWERO_LIVE_CANDIDATE` 指向该目录的绝对路径。再设置 `BOWERO_LIVE_EMBEDDED` 为预构建示例宿主的绝对路径，可以在 Embedded 下执行同一用例。
 
 ## 公开发布与安装验收
 
-公开发布说明以 [0.1.0 Developer Preview 草案](releases/0.1.0.md) 为起点。发布验收后将公开下载地址、SDK 包页和实际安装结果补入说明。
+公开发布说明以 [0.1.0 Developer Preview 草案](../../releases/0.1.0.md) 为起点。发布验收后将公开下载地址、SDK 包页和实际安装结果补入说明。
 
-Runtime 构建后，`scripts/package-runtime.sh` 将可执行文件、[Quickstart](../QUICKSTART.md)、离线样例和外部插件模板装入发行包。脚本也生成目标平台的 `THIRD_PARTY`，包含 Cargo 锁定依赖的许可证索引和随依赖分发的声明文件。发布维护者在解包后核对许可证，并从发行包直接运行两个样例。
+Runtime 构建后，`scripts/package-runtime.sh` 将可执行文件、[Quickstart](../../../QUICKSTART.md)、离线样例和外部插件模板装入发行包。脚本也生成目标平台的 `THIRD_PARTY`，包含 Cargo 锁定依赖的许可证索引和随依赖分发的声明文件。发布维护者在解包后核对许可证，并从发行包直接运行两个样例。
 
 发布前用 `--candidate-ref` 在临时 Git 仓库生成 Go 子模块标签和 npm tarball，再从仓库外的项目安装精确版本。Runtime 参数指向由该提交构建并解包的二进制。GitHub CI 会对两个目标平台运行这个检查，并将 Linux 任务中已验证的 npm tarball 和 SHA-256 放入对应构建产物。候选验收通过后，用同一脚本的默认模式验证公开 Registry。
 
@@ -211,4 +184,4 @@ python3 scripts/verify-public-sdks.py "${BOWERO_NPM_PACKAGE:?}" \
 
 M1 按[候选验收条件](#m1-签收条件)签收。对外发布后执行 A13，并从公开下载地址复验 Runtime 和九种官方 Source 的安装。邀请开发者试用时按 A10 的步骤记录结果。
 
-[文档索引](../README.md) · [运行时规格](runtime-spec.md) · [阶段路线图](roadmap.md)
+[文档索引](../../README.md) · [运行时规格](../../reference/runtime-spec.md) · [阶段路线图](../../planning/roadmap.md)

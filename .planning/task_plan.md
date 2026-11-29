@@ -23,4 +23,4 @@
 - [ ] M1-12 其余内置 Source 插件包已实现，Webhook 和 JetStream 故障测试通过。完整双形态联调待验收。
 - [ ] M1-07 发布构建、试用、公开安装验证。两平台 Runtime 与九种官方插件候选包已构建和本机复验，公开发布、真实 Gmail/Telegram 和开发者试用待完成。
 
-按 docs/m1-execution.md 的 A01–A18 核对证据。授权测试邮箱、Bot、跨平台 CI 和公开发布分别验证。
+按 docs/milestones/m1/execution.md 的 A01–A18 核对证据。授权测试邮箱、Bot、跨平台 CI 和公开发布分别验证。

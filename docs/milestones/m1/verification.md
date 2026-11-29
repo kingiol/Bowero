@@ -1,12 +1,12 @@
 # M1 实施与验收记录
 
-目标发布版为 `0.1.0`。九种官方 Source 已进入本地候选。下表记录已取得的证据和各项尚待完成的发布验收。完整通过条件见 [M1 实施与验收](m1-execution.md)。
+目标发布版为 `0.1.0`。九种官方 Source 已进入本地候选。下表记录已取得的证据和各项尚待完成的发布验收。完整通过条件见 [M1 实施与验收](execution.md)。
 
-2026-11-29，M1 `0.1.0` 候选版通过工程验收。Linux Telegram 真实联调、公开发布、公开安装复验和开发者试用作为后续事项。 [M1 签收条件](m1-execution.md#m1-签收条件)
+2026-11-29，M1 `0.1.0` 候选版通过工程验收。Linux Telegram 真实联调、公开发布、公开安装复验和开发者试用作为后续事项。 [M1 签收条件](execution.md#m1-签收条件)
 
 候选代码为 `66ad5c2`。macOS arm64 和断网 Ubuntu 22.04 x86_64 各通过 30 项 Rust 自动测试，并从同一提交重建 Runtime 和九种官方插件，运行各自的独立解包验证。macOS 和 Debian 12 分别从候选 Runtime 归档通过 Quickstart、状态重跑与版本保护测试。两平台在仓库外按候选版本安装 Go 和 Node.js SDK，分别驱动同版 Runtime 向两个 Sink 写入同样的三条预期记录。Rust Embedded 源码归档重新打包并校验。两个平台的 Runtime、18 个插件、npm 包和 Rust 源码包共 22 个归档已核对 SHA-256。本机产物位于 `.state/m1-candidate-66ad5c2/`。托管 CI 的已验证提交为 `844bced`。 [双平台 CI](https://github.com/kingiol/Bowero/actions/runs/46216725858)
 
-个人活动 Pipeline 的五种 Source 已通过配置校验。本地运行其中的 JSONL 与 Webhook，用同一状态目录从 CLI 切换到 Rust Embedded。重复发送相同 Webhook 请求只产生一条记录，切换后仍能接收新的事件。JSONL 与 SQLite 的五条记录完整一致。 [个人活动 Pipeline 示例](../examples/live/README.md#personal-activity-pipeline)
+个人活动 Pipeline 的五种 Source 已通过配置校验。本地运行其中的 JSONL 与 Webhook，用同一状态目录从 CLI 切换到 Rust Embedded。重复发送相同 Webhook 请求只产生一条记录，切换后仍能接收新的事件。JSONL 与 SQLite 的五条记录完整一致。 [个人活动 Pipeline 示例](../../../examples/live/README.md#personal-activity-pipeline)
 
 | 验收 | 当前证据 | 后续证据 |
 | --- | --- | --- |
@@ -33,9 +33,9 @@
 
 1. 每位开发者安装匹配本机系统的候选包。以打开包内 `QUICKSTART.md` 为起点，以在 SQLite 读到第一条记录为终点，记录耗时和是否求助。
 2. Python 可用后，从打开外部 Source 模板开始计时。参与者修改模板的输出逻辑，在 SQLite 中读到对应结果时结束。记录耗时和卡点。
-3. 从首次成功起跟踪七天，记录第二条 Pipeline、第二种来源或嵌入宿主中的一次真实复用。按[产品规格](product-spec.md)报告达标人数，并保存与参与者原有方案的比较。
+3. 从首次成功起跟踪七天，记录第二条 Pipeline、第二种来源或嵌入宿主中的一次真实复用。按[产品规格](../../planning/product-spec.md)报告达标人数，并保存与参与者原有方案的比较。
 
-每位参与者留一行记录。计时从依赖就绪后开始，各项同时记录是否求助。首条数据和插件改写分别按 5 分钟、15 分钟统计独立完成人数，七天复用记录可复核的一次实际运行。 [产品规格](product-spec.md)
+每位参与者留一行记录。计时从依赖就绪后开始，各项同时记录是否求助。首条数据和插件改写分别按 5 分钟、15 分钟统计独立完成人数，七天复用记录可复核的一次实际运行。 [产品规格](../../planning/product-spec.md)
 
 | 匿名编号 | 候选版本与平台 | 首条数据耗时及是否求助 | 插件改写耗时及是否求助 | 七天内复用场景和日期 | 原有方案与主要卡点 |
 | --- | --- | --- | --- | --- | --- |
