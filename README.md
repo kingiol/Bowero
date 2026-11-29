@@ -4,7 +4,7 @@ Bowero 是面向本地优先应用、桌面应用和 Agent 应用开发者的可
 
 已有 `0.1.0` 开发候选包可供试用。Hybrid 指运行架构，项目采用 MIT 许可证。首发范围和当前验收证据见 [M1 验收记录](docs/m1-verification.md)。
 
-M1 Developer Data Runtime 首发须覆盖九类来源，并提供九种可独立安装的官方 Source 插件。现有六个内置 Source 保留内置形态。新增 HTTP JSON Poller、PostgreSQL 和 S3 兼容对象存储先以官方插件交付。Go 和 Node.js 通过本机 API 驱动 Standalone Runtime，首发须分别通过公开 Go Modules 和 npm Registry 的版本安装验收。
+M1 Developer Data Runtime 交付九类来源和九种可独立安装的官方 Source 插件。现有六个内置 Source 保留内置形态。新增 HTTP JSON Poller、PostgreSQL 和 S3 兼容对象存储先以官方插件交付。Go 和 Node.js SDK 通过本机 API 驱动 Standalone Runtime，按候选版本完成安装和运行验收。公开 Go Modules 与 npm Registry 的安装验证随公开发布进行。 [M1 签收条件](docs/m1-execution.md#m1-签收条件)
 
 | 阅读入口 | 用途 |
 | --- | --- |

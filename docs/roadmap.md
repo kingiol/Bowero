@@ -6,7 +6,7 @@
 
 | 阶段 | 用户可用形态 | 主要交付 | 退出条件 | 预估投入 |
 | --- | --- | --- | --- | --- |
-| **M1 Developer Data Runtime** | Rust、Go、Node.js 应用与自托管工具可运行、控制和扩展多源管道 | Linux/macOS CLI，Rust Embedded SDK、Go 与 Node.js SDK，九类代表 Source 和独立官方插件包，JSONL/SQLite Sink，可恢复交付 | 两种宿主通过故障矩阵，九种官方 Source 可独立安装，六种内置 Source 可保持状态切换部署形态，Go 与 Node.js SDK 均通过公开安装与运行验收 | 扩展来源和官方插件后待重估 |
+| **M1 Developer Data Runtime** | Rust、Go、Node.js 应用与自托管工具可运行、控制和扩展多源管道 | Linux/macOS CLI，Rust Embedded SDK、Go 与 Node.js SDK，九类代表 Source 和独立官方插件包，JSONL/SQLite Sink，可恢复交付 | 两种宿主通过故障矩阵，两平台候选包可安装，六种内置 Source 完成约定的状态切换验收，两个 SDK 安装候选版本并驱动同版 Runtime | 扩展来源和官方插件后待重估 |
 | **M2 Personal Data Studio** | macOS 用户可管理个人活动管道 | 连接配置、启停、数据预览与导出，系统凭据存储。验证 Swift 前台宿主，实现一组有明确用户需求的领域映射 | 3 位试用者中至少 2 位可独立配置两种来源并导出。退出、重开后恢复。能导入并运行一份 M1 配置样例 | 6–10 周 |
 | **M3 Agent Data Runtime** | Agent 应用读取带出处的历史与持续变更 | 有范围限制的历史查询、可恢复订阅、只读 MCP；首个 reference consumer 用本地数据生成活动摘要 | 两个独立客户端完成同源消费。越权请求失败，断线按游标恢复，过期游标返回可处理的重置结果。摘要可回溯记录 ID | 5–8 周 |
 | **M4 Connector Ecosystem** | 第三方可独立发布、发现、升级插件 | 兼容测试、发布模板、维护信息、可审核目录、校验与撤回机制，至少两个非核心维护者插件 | 两个独立作者依公开文档发布并通过兼容测试。模拟版本不兼容、撤回、停用并保留用户状态，结果可复现 | 6–10 周 |
@@ -17,9 +17,9 @@
 | --- | --- | --- |
 | M1a 本地样板与插件闭环 | CLI 与 Rust Embedded 跑通离线 JSONL 与 SQLite，并通过共同注册入口运行最小外部 Source 和 Sink | 同配置、同记录。有内置组件和仓库外插件两条可复现路径 |
 | M1b 可靠交付与基础来源 | Telegram Bot、GitHub Issues、Gmail、Webhook、JetStream 和本地 JSONL。Standalone 提供本机控制 API | 源端确认、限流、Gmail 授权与增量同步、进程中断、目的地独立恢复、鉴权和启停 |
-| M1c 开发者预览 | 补齐 HTTP JSON Poller、PostgreSQL 和 S3 兼容对象存储。分发九种官方 Source 插件、公开 Go 与 Node.js SDK、发布包、模板和 Quickstart | 九类代表 Source 通过验收，两平台安装官方插件，原有内置形态保持交付语义，两个 SDK 公开安装后能驱动真实 Runtime |
+| M1c 开发者预览候选 | 补齐 HTTP JSON Poller、PostgreSQL 和 S3 兼容对象存储。交付九种官方 Source 插件、Go 与 Node.js SDK 候选包、模板和 Quickstart | 九类代表 Source 通过候选验收，两平台安装官方插件，原有内置形态保持交付语义，两个 SDK 候选版本能驱动真实 Runtime |
 
-M1a 是内部样板，M1b 可用于团队试运行，M1c 为首个对外版本。九类代表 Source、官方插件、自定义插件和三个宿主 SDK 均为 M1 发布验收项。 [M1 工单与发布矩阵](m1-execution.md)
+M1a 是内部样板，M1b 可用于团队试运行，M1c 交付开发者预览候选版。Linux Telegram 真实联调、公开发布、公开安装复验与开发者试用后续安排。 [M1 签收条件](m1-execution.md#m1-签收条件)
 
 ## 阶段间依赖与投入决定
 
