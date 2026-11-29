@@ -81,6 +81,32 @@ fn offline_pipeline_keeps_counts_on_restart() {
 }
 
 #[test]
+fn unsupported_state_is_rejected_without_modifying_the_database() {
+    let temp = copy_example("offline");
+    let directory = temp.path();
+    fs::create_dir(directory.join("state")).unwrap();
+    let state = directory.join("state/runtime.db");
+    Connection::open(&state)
+        .unwrap()
+        .execute_batch(
+            "PRAGMA user_version=2;
+             CREATE TABLE future_schema (value TEXT NOT NULL);
+             INSERT INTO future_schema VALUES ('preserve');",
+        )
+        .unwrap();
+    let original = fs::read(&state).unwrap();
+    let output = cli()
+        .current_dir(directory)
+        .args(["run", "pipeline.yaml", "--once", "--state-dir", "state"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    assert!(String::from_utf8_lossy(&output.stderr).contains("state_version"));
+    assert_eq!(fs::read(state).unwrap(), original);
+    assert!(!directory.join("output").exists());
+}
+
+#[test]
 fn external_source_and_sink_run_from_an_independent_directory() {
     let temp = copy_example("plugins");
     for _ in 0..2 {

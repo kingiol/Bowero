@@ -13,6 +13,8 @@ use std::{
 use tokio::sync::Notify;
 
 pub(crate) const RECORD_LIMIT: usize = 1024 * 1024;
+const SQLITE_OPTIONS: &str =
+    "PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;";
 
 #[derive(Clone, Copy)]
 pub(crate) struct Limits {
@@ -45,7 +47,7 @@ pub(crate) fn private_file(path: &Path) -> std::io::Result<File> {
 
 pub(crate) fn sqlite(path: &Path) -> rusqlite::Result<Connection> {
     let db = Connection::open(path)?;
-    db.execute_batch("PRAGMA journal_mode=WAL; PRAGMA synchronous=FULL; PRAGMA foreign_keys=ON;")?;
+    db.execute_batch(SQLITE_OPTIONS)?;
     Ok(db)
 }
 
@@ -101,7 +103,17 @@ impl State {
         let lock = StateLock(lock);
         let db_path = path.join("runtime.db");
         private_file(&db_path).map_err(Error::state)?;
-        let mut db = sqlite(&db_path).map_err(Error::state)?;
+        let mut db = Connection::open(&db_path).map_err(Error::state)?;
+        let version: i32 = db
+            .pragma_query_value(None, "user_version", |row| row.get(0))
+            .map_err(Error::state)?;
+        if !matches!(version, 0 | 1) {
+            return Err(Error::new(
+                "state_version",
+                "Unsupported runtime state version",
+            ));
+        }
+        db.execute_batch(SQLITE_OPTIONS).map_err(Error::state)?;
         db.execute_batch(
             "CREATE TABLE IF NOT EXISTS metadata (name TEXT PRIMARY KEY, value TEXT NOT NULL);
              CREATE TABLE IF NOT EXISTS sources (
@@ -120,26 +132,14 @@ impl State {
              CREATE INDEX IF NOT EXISTS queued_records ON records (size) WHERE body IS NOT NULL;",
         )
         .map_err(Error::state)?;
-        match db
-            .pragma_query_value(None, "user_version", |row| row.get::<_, u32>(0))
-            .map_err(Error::state)?
-        {
-            0 => {
-                let tx = db.transaction().map_err(Error::state)?;
-                tx.execute_batch(
-                    "ALTER TABLE sources ADD COLUMN filtered INTEGER NOT NULL DEFAULT 0;
-                     PRAGMA user_version=1;",
-                )
-                .map_err(Error::state)?;
-                tx.commit().map_err(Error::state)?;
-            }
-            1 => {}
-            _ => {
-                return Err(Error::new(
-                    "state_version",
-                    "Unsupported runtime state version",
-                ));
-            }
+        if version == 0 {
+            let tx = db.transaction().map_err(Error::state)?;
+            tx.execute_batch(
+                "ALTER TABLE sources ADD COLUMN filtered INTEGER NOT NULL DEFAULT 0;
+                 PRAGMA user_version=1;",
+            )
+            .map_err(Error::state)?;
+            tx.commit().map_err(Error::state)?;
         }
         Ok(Self {
             db: Mutex::new(db),

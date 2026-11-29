@@ -12,7 +12,7 @@
 | A02 受理事务边界 | 子进程在受理前、提交后分别被终止。重开 SQLite 检查 checkpoint 和待投递记录。事务故障以 SQLite 触发器验证回滚。 | 实际 Gmail 与 Telegram 的来源侧恢复另见 A06、A12。 |
 | A03 目的地恢复 | JSONL 损坏触发独立失败，SQLite 正常提交。修复与重试只补 JSONL。模拟写入成功未记录台账时，JSONL 可重复同 ID。真实外部 Sink 在写入后、返回 ACK 前被强停，重启得到三条唯一结果。 |  |
 | A04 容量保护 | 小容量状态库与 Webhook 同时验证回压、`503` / `Retry-After`、重复请求确认和容量恢复。持久化失败测试验证 checkpoint 不推进。 |  |
-| A05 配置与状态锁 | 真实 CLI 验证输出路径冲突、缺少凭据、状态目录争用和带积压时变更目的地。回归测试保留一个锁文件描述符副本，确认 Runtime 关闭 SQLite 后仍能立即重新打开状态。另覆盖 Pipeline 文件相同但输出软链接改指、插件清单变更，以及输入输出共用硬链接。用旧 Linux 候选生成积压后，新候选保留账本并恢复投递。插件与 SDK 错误使用脱敏码。 |  |
+| A05 配置与状态锁 | 真实 CLI 验证输出路径冲突、缺少凭据、状态目录争用和带积压时变更目的地。回归测试保留一个锁文件描述符副本，确认 Runtime 关闭 SQLite 后仍能立即重新打开状态。另覆盖 Pipeline 文件相同但输出软链接改指、插件清单变更，以及输入输出共用硬链接。用旧 Linux 候选生成积压后，新候选保留账本并恢复投递。模拟较新的状态库被拒绝时返回 `state_version`，数据库字节保持一致。版本 `0` 升到 `1` 保留检查点、三条记录和六笔已确认投递。插件与 SDK 错误使用脱敏码。 |  |
 | A06 Telegram、GitHub、Webhook | macOS arm64 的 CLI 和 Rust Embedded 各自从真实 Telegram Bot 收取三条独立标记消息。每组用同一状态目录从内置 Source 切换到独立解包的官方插件再切回，每次 offset 都推进，SQLite 中三条各出现一次。模拟 Bot API 覆盖持久确认前后的 offset 边界。已从真实 GitHub 公共仓库读取 Issue，分页模拟确认限流后继续重试同一页并过滤 PR。真实本机 Webhook 覆盖 401、400、202 和 409。 |  |
 | A07 JetStream | 本机真实 NATS Server 2.11.9。测试先取一条且不 ACK，再启动 Runtime，确认 broker 重投，最终输出三个唯一 ID。 |  |
 | A08 插件 | 仓库外 Python Source 与 Sink 在 CLI 和 Embedded 均运行，切换宿主并复用状态目录后保持三条输出。覆盖版本不兼容、非法 JSON-RPC、握手超时和异常进程恢复。独立 Rust 项目从 `bowero-runtime` 源码包接入原生 Source、Processor 和 Sink，核验两个 Source 实例独立、转换和过滤结果一致、重启后两处目的地均无重复。另用含许可证的同版源码包构建 16 行独立宿主，实测处理三条记录、响应 Ctrl+C 正常关闭、CLI 复用同一状态后无重复。 |  |
