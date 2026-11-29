@@ -2,6 +2,8 @@
 /.state/
 node_modules/
 __pycache__/
+/sdks/python/build/
+/sdks/python/*.egg-info/
 examples/**/output/
 examples/**/state/
 *.credentials.json

@@ -45,6 +45,7 @@ jobs:
           go -C sdks/go test ./...
           go -C examples/server test ./...
           (cd sdks/node && npm test && npm pack --dry-run)
+          PYTHONPATH=sdks/python python3 -m unittest discover -s sdks/python/tests
       - name: Build and verify runtime archive
         run: |
           cargo build --locked --release -p bowero
