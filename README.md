@@ -12,6 +12,8 @@ M1 Developer Data Runtime 交付九类来源和九种可独立安装的官方 So
 | [阶段路线图](docs/roadmap.md) | 评审四个阶段的交付物、依赖、退出条件和投入 |
 | [Monorepo 架构](docs/architecture.md) | 查看 Rust 工作区、Go 与 Node.js SDK、插件协议的仓库布局和依赖边界 |
 | [首期运行时规格](docs/runtime-spec.md) | 对齐 DataRecord、配置、插件、确认与恢复语义 |
+| [跨平台插件系统设计](docs/plugin-system-design.md) | 查看 CLI、桌面、服务端和移动端的插件部署与验收计划 |
+| [自托管 HTTPS 网关](examples/server/README.md) | 从远端启停 Pipeline、查询状态和分页读取记录 |
 | [Gmail OAuth 配置](examples/official/gmail/README.md) | 配置 Google Cloud、授权测试邮箱并验证同步 |
 | [Telegram Bot 配置](examples/official/telegram_bot/README.md) | 创建测试 Bot、保存 Token 并验证同步 |
 | [M1 实施与验收](docs/m1-execution.md) | 按工单实施、复现异常、收集发布证据 |
@@ -22,6 +24,27 @@ M1 Developer Data Runtime 交付九类来源和九种可独立安装的官方 So
 ## 从源码运行
 
 需要 Rust 1.89 以上及 Cargo。运行外部插件样例还需要 Python 3。
+
+本地开发可以使用根目录的 `Makefile` 统一调用命令。需要 `make`；样例结果校验使用 SQLite CLI，控制 API 调试使用 curl。输入 `make` 或 `make help` 查看按运行、调试、测试和质量检查分类的命令：
+
+| 场景 | 快捷命令 |
+| --- | --- |
+| 运行并校验离线样例 | `make demo` |
+| 运行并校验 Python 插件样例 | `make plugins` |
+| 启动本机控制 API，等待手动启动 Pipeline | `make serve` |
+| 在另一个终端查看状态、启动或停止 Pipeline | `make status` / `make start` / `make stop` |
+| 运行全部 Rust 测试，默认跳过真实服务测试 | `make test` |
+| 仅运行 CLI 验收测试 | `make test-cli` |
+| 筛选一个 CLI 测试 | `make test-cli TEST=offline_pipeline_keeps_counts_on_restart` |
+| 运行本机官方 Source 集成测试 | `make test-official` |
+| 编译 CLI 和官方 Source 插件 | `make build` |
+| 格式化 / 格式与 Clippy 检查 | `make fmt` / `make check` |
+
+`make demo` 和 `make plugins` 每次在 `.state/dev/` 下创建新目录，打印路径并保留输入、输出和状态，成功时校验每个目的地均为三条记录。`make serve` 复用 `.state/dev/serve/` 中的输出和状态；`make stop` 只停止 Pipeline，退出服务使用 Ctrl+C。运行命令会自动编译 Rust 改动。
+
+控制 API 默认地址为 `127.0.0.1:7788`，默认 token `local-dev-token` 仅供本机开发使用。自定义端口或 token 时，两个终端需使用相同设置，例如 `make serve CONTROL_ADDR=127.0.0.1:7789` 与 `make status CONTROL_ADDR=127.0.0.1:7789`；token 可通过环境变量 `BOWERO_CONTROL_TOKEN` 设置。
+
+也可以直接调用 Cargo：
 
 ```bash
 cargo run --locked -p bowero -- validate examples/offline/pipeline.yaml

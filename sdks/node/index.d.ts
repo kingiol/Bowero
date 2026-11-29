@@ -26,6 +26,25 @@ export interface RequestOptions {
   timeoutMs?: number;
 }
 
+export interface DataRecord {
+  version: number;
+  id: string;
+  pipeline_id: string;
+  source: { plugin: string; instance_id: string; external_id: string };
+  kind: "event" | "resource" | "snapshot" | "change";
+  data_type: string;
+  occurred_at?: string;
+  ingested_at: string;
+  payload: unknown;
+  attributes: Record<string, unknown>;
+  raw?: unknown;
+}
+
+export interface RecordPage {
+  records: DataRecord[];
+  next_cursor: string | null;
+}
+
 export declare class APIError extends Error {
   readonly status: number;
   readonly code: string;
@@ -33,8 +52,9 @@ export declare class APIError extends Error {
 }
 
 export declare class Client {
-  constructor(endpoint: string, token: string);
+  constructor(endpoint: string, token: string, connection?: { mode?: "local" | "remote" });
   status(options?: RequestOptions): Promise<Status>;
   start(options?: RequestOptions): Promise<void>;
   stop(options?: RequestOptions): Promise<void>;
+  records(options?: RequestOptions & { cursor?: string; limit?: number }): Promise<RecordPage>;
 }

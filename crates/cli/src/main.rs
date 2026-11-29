@@ -1,16 +1,17 @@
 use axum::{
     Json, Router,
-    extract::State,
+    extract::{Query, State, rejection::QueryRejection},
     http::{HeaderMap, StatusCode, header},
     response::{IntoResponse, Response},
     routing::{get, post},
 };
 use bowero_runtime::{
-    Error, LoadedPipeline, Registry, Result, Runtime, Transition, retry_delivery,
+    Error, LoadedPipeline, RecordFeed, Registry, Result, Runtime, Transition, retry_delivery,
 };
 use clap::{Parser, Subcommand};
+use serde::Deserialize;
 use serde_json::json;
-use std::{net::SocketAddr, path::PathBuf, process::ExitCode, sync::Arc};
+use std::{io::Write, net::SocketAddr, path::PathBuf, process::ExitCode, sync::Arc};
 
 #[derive(Parser)]
 #[command(version, about)]
@@ -39,6 +40,12 @@ enum Command {
         listen: SocketAddr,
         #[arg(long)]
         no_start: bool,
+        /// Report the bound address on stdout and shut down when stdin closes.
+        #[arg(long)]
+        supervised: bool,
+        /// Expose committed records from this named SQLite Sink on the control interface.
+        #[arg(long)]
+        records_sink: Option<String>,
     },
     Deliveries {
         #[command(subcommand)]
@@ -89,8 +96,18 @@ async fn execute(command: Command) -> Result<()> {
             state_dir,
             listen,
             no_start,
+            supervised,
+            records_sink,
         } => {
-            serve(config, state_dir, listen, no_start).await?;
+            serve(
+                config,
+                state_dir,
+                listen,
+                no_start,
+                supervised,
+                records_sink,
+            )
+            .await?;
         }
         Command::Deliveries {
             command:
@@ -116,6 +133,7 @@ fn runtime(config: PathBuf, state_dir: PathBuf) -> Result<Runtime> {
 struct Server {
     runtime: Arc<Runtime>,
     token: Arc<str>,
+    feed: Option<RecordFeed>,
 }
 
 async fn serve(
@@ -123,6 +141,8 @@ async fn serve(
     state_dir: PathBuf,
     listen: SocketAddr,
     no_start: bool,
+    supervised: bool,
+    records_sink: Option<String>,
 ) -> Result<()> {
     if !listen.ip().is_loopback() {
         return Err(Error::new(
@@ -138,23 +158,64 @@ async fn serve(
         .await
         .map_err(|_| Error::new("listen_failed", "Could not bind the control listener"))?;
     let runtime = Arc::new(runtime(config, state_dir)?);
+    let feed = records_sink
+        .as_deref()
+        .map(|sink| runtime.record_feed(sink))
+        .transpose()?;
     if !no_start {
         runtime.start(false).await?;
     }
     let router = Router::new()
         .route("/healthz", get(|| async { Json(json!({"ready":true})) }))
         .route("/v1/status", get(status))
+        .route("/v1/records", get(records))
         .route("/v1/pipeline/start", post(start))
         .route("/v1/pipeline/stop", post(stop))
         .with_state(Server {
             runtime: runtime.clone(),
             token: token.into(),
+            feed,
         });
+    if supervised {
+        let address = listener.local_addr().map_err(|_| {
+            Error::new(
+                "listen_failed",
+                "Could not read the control listener address",
+            )
+        })?;
+        let mut stdout = std::io::stdout().lock();
+        writeln!(stdout, "{}", json!({"event":"ready","address":address}))
+            .and_then(|()| stdout.flush())
+            .map_err(|_| {
+                Error::new(
+                    "serve_failed",
+                    "Could not report control listener readiness",
+                )
+            })?;
+    }
     let result = axum::serve(listener, router)
-        .with_graceful_shutdown(shutdown_signal())
+        .with_graceful_shutdown(async move {
+            if supervised {
+                tokio::select! {
+                    _ = shutdown_signal() => {},
+                    _ = parent_disconnected() => {},
+                }
+            } else {
+                shutdown_signal().await;
+            }
+        })
         .await;
     runtime.shutdown().await?;
     result.map_err(|_| Error::new("serve_failed", "Control server stopped unexpectedly"))
+}
+
+async fn parent_disconnected() {
+    let (notify, closed) = tokio::sync::oneshot::channel();
+    std::thread::spawn(move || {
+        let _ = std::io::copy(&mut std::io::stdin().lock(), &mut std::io::sink());
+        let _ = notify.send(());
+    });
+    let _ = closed.await;
 }
 
 fn authorized(server: &Server, headers: &HeaderMap) -> bool {
@@ -191,6 +252,42 @@ async fn status(State(server): State<Server>, headers: HeaderMap) -> Response {
     }
 }
 
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct RecordQuery {
+    cursor: Option<String>,
+    limit: Option<usize>,
+}
+
+async fn records(
+    State(server): State<Server>,
+    headers: HeaderMap,
+    query: std::result::Result<Query<RecordQuery>, QueryRejection>,
+) -> Response {
+    if !authorized(&server, &headers) {
+        return unauthorized();
+    }
+    let Some(feed) = server.feed else {
+        return response_error(
+            StatusCode::NOT_FOUND,
+            "record_feed_disabled",
+            "No record feed is enabled",
+        );
+    };
+    let Ok(Query(query)) = query else {
+        return api_error(Error::new("invalid_config", "Invalid record query"));
+    };
+    match tokio::task::spawn_blocking(move || {
+        feed.page(query.cursor.as_deref(), query.limit.unwrap_or(50))
+    })
+    .await
+    {
+        Ok(Ok(page)) => Json(page).into_response(),
+        Ok(Err(error)) => api_error(error),
+        Err(_) => api_error(Error::new("state_io", "Could not read the record feed")),
+    }
+}
+
 async fn start(State(server): State<Server>, headers: HeaderMap) -> Response {
     if !authorized(&server, &headers) {
         return unauthorized();
@@ -219,6 +316,7 @@ fn api_error(error: Error) -> Response {
     let status = match error.code {
         "lifecycle_conflict" => StatusCode::CONFLICT,
         "invalid_config" => StatusCode::BAD_REQUEST,
+        "record_cursor_expired" => StatusCode::GONE,
         _ => StatusCode::INTERNAL_SERVER_ERROR,
     };
     response_error(status, error.code, &error.message)

@@ -1,0 +1,10 @@
+type: example.go.source
+version: 0.1.0
+role: source
+protocol_version: 2
+entry: ./bowero-go-source
+finite: true
+config_fields:
+  records:
+    type: array
+    required: true

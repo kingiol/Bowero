@@ -80,6 +80,61 @@ fn offline_pipeline_keeps_counts_on_restart() {
     }
 }
 
+#[tokio::test]
+async fn supervised_serve_reports_its_bound_address_and_releases_state_on_eof() {
+    use std::process::Stdio;
+    use std::time::Duration;
+    use tokio::io::{AsyncBufReadExt, BufReader};
+
+    let example = copy_example("offline");
+    run_once(example.path());
+    for _ in 0..2 {
+        let mut command = tokio::process::Command::from(cli());
+        command
+            .current_dir(example.path())
+            .env("BOWERO_CONTROL_TOKEN", "test-control-token")
+            .args([
+                "serve",
+                "pipeline.yaml",
+                "--state-dir",
+                "state",
+                "--listen",
+                "127.0.0.1:0",
+                "--supervised",
+                "--no-start",
+            ])
+            .stdin(Stdio::piped())
+            .stdout(Stdio::piped())
+            .kill_on_drop(true);
+        let mut child = command.spawn().unwrap();
+        tokio::time::timeout(Duration::from_secs(10), async {
+            let mut stdout = BufReader::new(child.stdout.take().unwrap());
+            let mut line = String::new();
+            stdout.read_line(&mut line).await.unwrap();
+            let ready: serde_json::Value = serde_json::from_str(&line).unwrap();
+            assert_eq!(ready["event"], "ready");
+            let url = format!("http://{}/v1/status", ready["address"].as_str().unwrap());
+            let status: serde_json::Value = reqwest::Client::new()
+                .get(url)
+                .bearer_auth("test-control-token")
+                .send()
+                .await
+                .unwrap()
+                .error_for_status()
+                .unwrap()
+                .json()
+                .await
+                .unwrap();
+            assert_eq!(status["phase"], "stopped");
+            assert_eq!(status["sinks"]["database"]["delivered"], 3);
+            drop(child.stdin.take().unwrap());
+            assert!(child.wait().await.unwrap().success());
+        })
+        .await
+        .expect("supervised Runtime should start and stop promptly");
+    }
+}
+
 #[test]
 fn unsupported_state_is_rejected_without_modifying_the_database() {
     let temp = copy_example("offline");

@@ -14,6 +14,13 @@ test("validates the local endpoint and token", () => {
   assert.throws(() => new Client("http://127.0.0.1:1234", ""), TypeError);
 });
 
+test("requires an explicit HTTPS origin in remote mode", () => {
+  const remote = { mode: "remote" };
+  assert.doesNotThrow(() => new Client("https://example.org", "token", remote));
+  assert.throws(() => new Client("http://127.0.0.1:1234", "token", remote), TypeError);
+  assert.throws(() => new Client("https://example.org/path", "token", remote), TypeError);
+});
+
 test("controls the standalone runtime and runs external plugins", {
   skip: !process.env.BOWERO_BIN, timeout: 20_000,
 }, async (t) => {
@@ -35,7 +42,7 @@ test("controls the standalone runtime and runs external plugins", {
   }
   const token = "node-integration-token";
   const child = spawn(process.env.BOWERO_BIN, [
-    "serve", "pipeline.yaml", "--listen", endpoint, "--no-start", "--state-dir", "state",
+    "serve", "pipeline.yaml", "--listen", endpoint, "--no-start", "--state-dir", "state", "--records-sink", "database",
   ], { cwd: dir, env: { ...process.env, BOWERO_CONTROL_TOKEN: token }, stdio: ["ignore", "ignore", "inherit"] });
   const exited = once(child, "exit");
   t.after(async () => {
@@ -67,6 +74,12 @@ test("controls the standalone runtime and runs external plugins", {
     await waitFor((status) => status.phase === "stopped");
   }
   await client.stop();
+  const first = await client.records({ limit: 1 });
+  assert.equal(first.records.length, 1);
+  assert.ok(first.next_cursor);
+  const remainder = await client.records({ cursor: first.next_cursor });
+  assert.equal(remainder.records.length, 2);
+  assert.notEqual(remainder.records[0].id, first.records[0].id);
   const controller = new AbortController();
   controller.abort();
   await assert.rejects(client.status({ signal: controller.signal }), { name: "AbortError" });

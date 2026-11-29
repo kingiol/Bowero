@@ -18,3 +18,5 @@ The Runtime sends `initialize` with `protocol_version: 2`, `role: source`, `conf
 | `source.finished` | `exit` set to `finished` or `stopped`, or an `error` code | Notification without a request ID. |
 
 The Source waits for the `source.accept` response before acknowledging its upstream. The Runtime retains the only delivery ledger and bounds the frame size. On Runtime disconnect, the official executable cancels its active Source. Manifest keys in `input_path_fields` are resolved relative to the Pipeline file and included in input/output path checks. `secret_fields` names configuration fields whose secret references can be passed through to the child environment.
+
+The [Go v2 Source template](../examples/plugins/go_source/) builds as a standalone executable. The [shared protocol check](../scripts/verify-source-protocol.py) exercises it and the official Rust JSONL Source against the same scenarios, then runs each with the CLI and Rust Embedded hosts.

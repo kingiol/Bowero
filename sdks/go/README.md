@@ -37,3 +37,7 @@ func main() {
 ```
 
 Start and Stop acknowledge the requested transition. Use Status to observe completion.
+
+To connect to a [self-hosted gateway](../../examples/server/), use `bowero.NewRemoteClient("https://bowero.example.org:8443", serviceToken)`. Use a service token for the gateway. `bowero.NewClient` keeps the loopback HTTP requirement for a local Runtime.
+
+Use the records token with `client.Records(ctx, cursor, limit)` when the gateway publishes a record feed. An empty cursor starts from the first available record. Use `page.NextCursor` for the next call and restart from the beginning if the service returns `record_cursor_expired`.

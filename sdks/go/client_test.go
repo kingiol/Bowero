@@ -34,6 +34,31 @@ func TestTypedError(t *testing.T) {
 	}
 }
 
+func TestRemoteClientUsesHTTPS(t *testing.T) {
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/v1/status" || r.Header.Get("Authorization") != "Bearer service-token" {
+			t.Error("unexpected remote request")
+		}
+		fmt.Fprint(w, `{"pipeline_id":"remote","phase":"running"}`)
+	}))
+	defer server.Close()
+	if _, err := NewClient(server.URL, "service-token"); err == nil {
+		t.Fatal("local client accepted an HTTPS origin")
+	}
+	if _, err := NewRemoteClient("http://127.0.0.1:7788", "service-token"); err == nil {
+		t.Fatal("remote client accepted cleartext HTTP")
+	}
+	client, err := NewRemoteClient(server.URL, "service-token")
+	if err != nil {
+		t.Fatal(err)
+	}
+	client.http.Transport = server.Client().Transport
+	result, err := client.Status(context.Background())
+	if err != nil || result.PipelineID != "remote" || result.Phase != Running {
+		t.Fatalf("unexpected remote response: %+v (%v)", result, err)
+	}
+}
+
 func TestStandaloneWithExternalPlugins(t *testing.T) {
 	binary := os.Getenv("BOWERO_BIN")
 	if binary == "" {
@@ -61,7 +86,8 @@ func TestStandaloneWithExternalPlugins(t *testing.T) {
 	addr := listener.Addr().String()
 	listener.Close()
 	token := "go-integration-token"
-	process := exec.Command(binary, "serve", "pipeline.yaml", "--listen", addr, "--no-start", "--state-dir", "state")
+	process := exec.Command(binary, "serve", "pipeline.yaml", "--listen", addr, "--no-start",
+		"--state-dir", "state", "--records-sink", "database")
 	process.Dir = dir
 	process.Env = append(os.Environ(), "BOWERO_CONTROL_TOKEN="+token)
 	process.Stderr = os.Stderr
@@ -120,6 +146,14 @@ func TestStandaloneWithExternalPlugins(t *testing.T) {
 	}
 	if err := client.Stop(ctx); err != nil {
 		t.Fatal(err)
+	}
+	first, err := client.Records(ctx, "", 1)
+	if err != nil || len(first.Records) != 1 || first.NextCursor == nil {
+		t.Fatalf("unexpected first page: %+v (%v)", first, err)
+	}
+	remainder, err := client.Records(ctx, *first.NextCursor, 0)
+	if err != nil || len(remainder.Records) != 2 || remainder.Records[0].ID == first.Records[0].ID {
+		t.Fatalf("unexpected remaining records: %+v (%v)", remainder, err)
 	}
 	cancelled, stop := context.WithCancel(ctx)
 	stop()

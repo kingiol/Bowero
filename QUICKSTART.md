@@ -45,3 +45,16 @@ sqlite3 my-plugin/output/plugin.db 'SELECT count(*) FROM output;'
 ```
 
 若要用修改后的插件重新导入同一批输入，从包内模板复制到一个新目录，在命令中同时换用新目录和新的 `--state-dir`。已有状态会保留先前处理的记录。
+
+## 运行 Go v2 Source 插件
+
+安装 Go 1.23 或以上版本，从解包目录复制模板并构建可执行文件。模板只使用 Go 标准库。
+
+```bash
+cp -R examples/plugins/go_source my-go-source
+(cd my-go-source && go build -o bowero-go-source .)
+./bowero run my-go-source/pipeline.yaml --once --state-dir .state/my-go-source
+sqlite3 my-go-source/output/activity.db 'SELECT count(*) FROM records;'
+```
+
+保留状态目录重跑后仍为 `3` 条记录。改写方法见解包目录中的 `examples/plugins/go_source/README.md`。

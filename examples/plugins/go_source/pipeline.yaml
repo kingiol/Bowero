@@ -1,0 +1,18 @@
+version: 1
+id: go_source_example
+sources:
+  custom_source:
+    type: external
+    manifest: ./plugin.yaml
+    config:
+      records:
+        - title: Morning notes
+        - title: Open source issue
+        - title: Project recap
+sinks:
+  database:
+    type: sqlite
+    path: ./output/activity.db
+  archive:
+    type: jsonl
+    path: ./output/activity.jsonl

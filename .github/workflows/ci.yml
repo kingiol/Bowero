@@ -43,6 +43,7 @@ jobs:
         run: |
           export BOWERO_BIN="$PWD/target/debug/bowero"
           go -C sdks/go test ./...
+          go -C examples/server test ./...
           (cd sdks/node && npm test && npm pack --dry-run)
       - name: Build and verify runtime archive
         run: |
@@ -77,6 +78,17 @@ jobs:
           bash scripts/verify-source-packages.sh \
             "dist/bowero-0.1.0-${{ matrix.target }}.tar.gz" \
             target/release/examples/embedded
+      - name: Verify Go and Rust v2 Source protocol
+        run: |
+          bundle="bowero-0.1.0-${{ matrix.target }}"
+          smoke="$(mktemp -d)"
+          trap 'rm -rf -- "$smoke"' EXIT
+          tar -xzf "dist/$bundle.tar.gz" -C "$smoke"
+          go -C "$smoke/$bundle/examples/server" build -o "$smoke/bowero-gateway" .
+          python3 scripts/verify-source-protocol.py \
+            "$smoke/$bundle/bowero" target/release/examples/embedded \
+            target/release/bowero-source-plugin \
+            --go-template "$smoke/$bundle/examples/plugins/go_source"
       - uses: actions/upload-artifact@v7
         with:
           name: bowero-${{ matrix.target }}

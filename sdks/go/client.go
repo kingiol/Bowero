@@ -1,4 +1,4 @@
-// Package bowero controls a local Bowero Standalone runtime.
+// Package bowero controls a local or remotely hosted Bowero Standalone runtime.
 package bowero
 
 import (
@@ -9,6 +9,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -45,6 +46,31 @@ type Status struct {
 	Sinks      map[string]SinkStatus   `json:"sinks"`
 }
 
+type Record struct {
+	Version    uint            `json:"version"`
+	ID         string          `json:"id"`
+	PipelineID string          `json:"pipeline_id"`
+	Source     SourceRef       `json:"source"`
+	Kind       string          `json:"kind"`
+	DataType   string          `json:"data_type"`
+	OccurredAt *time.Time      `json:"occurred_at"`
+	IngestedAt time.Time       `json:"ingested_at"`
+	Payload    json.RawMessage `json:"payload"`
+	Attributes json.RawMessage `json:"attributes"`
+	Raw        json.RawMessage `json:"raw,omitempty"`
+}
+
+type SourceRef struct {
+	Plugin     string `json:"plugin"`
+	InstanceID string `json:"instance_id"`
+	ExternalID string `json:"external_id"`
+}
+
+type RecordPage struct {
+	Records    []Record `json:"records"`
+	NextCursor *string  `json:"next_cursor"`
+}
+
 type APIError struct {
 	StatusCode int    `json:"-"`
 	Code       string `json:"code"`
@@ -68,6 +94,21 @@ func NewClient(endpoint, token string) (*Client, error) {
 		u.User != nil || u.RawQuery != "" || u.Fragment != "" || (u.Path != "" && u.Path != "/") {
 		return nil, fmt.Errorf("Bowero requires a loopback HTTP endpoint")
 	}
+	return newClient(u, token)
+}
+
+// NewRemoteClient creates a client for an HTTPS Bowero service origin.
+func NewRemoteClient(endpoint, token string) (*Client, error) {
+	u, err := url.Parse(endpoint)
+	if err != nil || u.Scheme != "https" || u.Hostname() == "" || u.User != nil ||
+		u.ForceQuery || u.RawQuery != "" || u.Fragment != "" ||
+		(u.EscapedPath() != "" && u.EscapedPath() != "/") {
+		return nil, fmt.Errorf("Bowero requires an HTTPS service origin")
+	}
+	return newClient(u, token)
+}
+
+func newClient(u *url.URL, token string) (*Client, error) {
 	if strings.TrimSpace(token) == "" || strings.ContainsAny(token, "\r\n") {
 		return nil, fmt.Errorf("Bowero requires a valid control token")
 	}
@@ -92,6 +133,24 @@ func (c *Client) Stop(ctx context.Context) error {
 	return c.request(ctx, http.MethodPost, "/v1/pipeline/stop", nil)
 }
 
+// Records reads one committed page. An empty cursor or zero limit uses the server default.
+func (c *Client) Records(ctx context.Context, cursor string, limit uint) (RecordPage, error) {
+	query := url.Values{}
+	if cursor != "" {
+		query.Set("cursor", cursor)
+	}
+	if limit != 0 {
+		query.Set("limit", strconv.FormatUint(uint64(limit), 10))
+	}
+	path := "/v1/records"
+	if len(query) > 0 {
+		path += "?" + query.Encode()
+	}
+	var page RecordPage
+	err := c.request(ctx, http.MethodGet, path, &page)
+	return page, err
+}
+
 func (c *Client) request(ctx context.Context, method, path string, out any) error {
 	req, err := http.NewRequestWithContext(ctx, method, c.endpoint+path, nil)
 	if err != nil {
@@ -104,7 +163,8 @@ func (c *Client) request(ctx context.Context, method, path string, out any) erro
 		return err
 	}
 	defer resp.Body.Close()
-	reader := io.LimitReader(resp.Body, 1024*1024+1)
+	const maxResponse = 4 * 1024 * 1024
+	reader := io.LimitReader(resp.Body, maxResponse+1)
 	if resp.StatusCode != http.StatusOK && (out != nil || resp.StatusCode != http.StatusAccepted) {
 		apiErr := &APIError{StatusCode: resp.StatusCode}
 		if json.NewDecoder(reader).Decode(apiErr) != nil || apiErr.Code == "" {

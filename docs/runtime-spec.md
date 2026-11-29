@@ -37,6 +37,10 @@ Embedded 由应用负责生命周期，通过 Rust SDK 加载、启停和获取�
 
 Go SDK 提供 `Status(ctx)`、`Start(ctx)`、`Stop(ctx)`。Node.js SDK 提供 `status(options)`、`start(options)`、`stop(options)`，支持 `AbortSignal`。客户端按请求配置超时或取消。请求已被 Host 受理时，即使客户端超时，已开始的状态迁移也会继续。调用者可以重新查询状态。两种 SDK 通过同一控制 API 工作，输出记录通过该 Pipeline 的 Sink 提供给应用。
 
+桌面宿主可传入 `--listen 127.0.0.1:0 --no-start --supervised`。监听就绪后，`stdout` 输出一行 `{"event":"ready","address":"127.0.0.1:PORT"}`。宿主关闭子进程 stdin 后，Runtime 停止接收控制请求并执行优雅停机。
+
+`--records-sink NAME` 为选定的内置 SQLite Sink 启用 `GET /v1/records`。可选 `limit` 为 1 到 100，默认 50。响应包含 `records` 与 `next_cursor`。后续请求以 `cursor` 返回上次值。响应受字节上限限制，页内记录数可少于 `limit`。空页可以保留游标供下次轮询。游标所指记录被清除或所属序列已更换时，用 `410 record_cursor_expired` 提示客户端重新同步。 [自托管 HTTPS 网关](../examples/server/README.md)
+
 ## 来源与目的地
 
 | 来源类别 | 当前内置 Source Type | 边界和确认策略 |

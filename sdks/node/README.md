@@ -18,3 +18,7 @@ console.log(status.pipeline_id, status.phase);
 ```
 
 Start and stop acknowledge the requested transition. Use status to observe completion.
+
+To connect to a self-hosted gateway, construct `new Client("https://bowero.example.org:8443", serviceToken, { mode: "remote" })`. The default connection mode continues to require loopback HTTP.
+
+Use the records token with `client.records({ cursor, limit })` when the gateway publishes a record feed. Omit the cursor to start from the first available record. Use `page.next_cursor` for the next call and restart from the beginning if the service returns `record_cursor_expired`.

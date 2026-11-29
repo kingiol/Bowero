@@ -1,5 +1,5 @@
 use crate::{
-    Error, Registry, Result, Sink, Source, SourceContext,
+    Error, RecordFeed, Registry, Result, Sink, Source, SourceContext,
     components::{LocalSourceContext, Processor},
     config::{Pipeline, read_pipeline, resolved_path},
     model::{digest, digest_json},
@@ -217,6 +217,27 @@ impl Runtime {
             sources,
             sinks,
         })
+    }
+
+    /// Expose committed records from a named SQLite Sink in this Pipeline.
+    pub fn record_feed(&self, sink: &str) -> Result<RecordFeed> {
+        if !self
+            .loaded
+            .pipeline
+            .sinks
+            .get(sink)
+            .is_some_and(|spec| spec.kind == "sqlite")
+        {
+            return Err(Error::config(
+                "Record feed requires a configured SQLite Sink",
+            ));
+        }
+        let prepared = self.loaded.prepare()?;
+        check_state_paths(&prepared, &self.state_dir)?;
+        let path = prepared.sinks[sink]
+            .output_path()
+            .ok_or_else(|| Error::config("Record feed requires a SQLite output path"))?;
+        RecordFeed::open(path, &self.loaded.pipeline.id)
     }
 
     pub async fn start(&self, once: bool) -> Result<Transition> {

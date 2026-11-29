@@ -609,21 +609,8 @@ impl Sink for SqliteSink {
         _: &str,
     ) -> std::result::Result<(), SinkFailure> {
         if self.output.is_none() {
-            private_dirs(self.path.parent().expect("resolved path parent"))
-                .map_err(|_| sink_io())?;
-            let mut lock_path = self.path.clone().into_os_string();
-            lock_path.push(".bowero-lock");
-            let lock = private_file(Path::new(&lock_path)).map_err(|_| sink_io())?;
-            lock.try_lock().map_err(|_| sink_io())?;
-            private_file(&self.path).map_err(|_| sink_io())?;
-            let db = sqlite(&self.path).map_err(|_| sink_io())?;
-            db.execute_batch(
-                "CREATE TABLE IF NOT EXISTS records (
-                    id TEXT PRIMARY KEY, source_instance_id TEXT NOT NULL, kind TEXT NOT NULL,
-                    data_type TEXT NOT NULL, ingested_at TEXT NOT NULL, record_json TEXT NOT NULL
-                )",
-            )
-            .map_err(|_| sink_io())?;
+            let lock = lock_sqlite_output(&self.path).map_err(|_| sink_io())?;
+            let db = open_record_store(&self.path).map_err(|_| sink_io())?;
             self.output = Some((db, lock));
         }
         let (db, _) = self.output.as_ref().expect("output opened");
@@ -643,6 +630,28 @@ impl Sink for SqliteSink {
         .map_err(|_| sink_io())?;
         Ok(())
     }
+}
+
+pub(crate) fn lock_sqlite_output(path: &Path) -> Result<File> {
+    private_dirs(path.parent().expect("resolved output parent")).map_err(Error::state)?;
+    let mut lock_path = path.as_os_str().to_owned();
+    lock_path.push(".bowero-lock");
+    let lock = private_file(Path::new(&lock_path)).map_err(Error::state)?;
+    lock.try_lock().map_err(Error::state)?;
+    Ok(lock)
+}
+
+pub(crate) fn open_record_store(path: &Path) -> Result<Connection> {
+    private_file(path).map_err(Error::state)?;
+    let db = sqlite(path).map_err(Error::state)?;
+    db.execute_batch(
+        "CREATE TABLE IF NOT EXISTS records (
+            id TEXT PRIMARY KEY, source_instance_id TEXT NOT NULL, kind TEXT NOT NULL,
+            data_type TEXT NOT NULL, ingested_at TEXT NOT NULL, record_json TEXT NOT NULL
+        )",
+    )
+    .map_err(Error::state)?;
+    Ok(db)
 }
 
 fn sink_io() -> SinkFailure {

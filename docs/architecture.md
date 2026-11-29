@@ -53,4 +53,4 @@ Rust app --> Embedded SDK --------------------------> Shared Runtime
 
 M1a 验证内置与外部组件的离线运行。M1b 完成可靠交付、五个真实上游和本机控制 API。M1c 扩展到九类来源，验收独立官方插件与 Go、Node.js SDK 的候选包。公开分发和安装复验在后续发布流程执行。
 
-[运行时规格](runtime-spec.md) · [M1 实施与验收](m1-execution.md)
+[运行时规格](runtime-spec.md) · [M1 实施与验收](m1-execution.md) · [跨平台插件系统设计](plugin-system-design.md)
