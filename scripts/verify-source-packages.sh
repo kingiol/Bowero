@@ -10,7 +10,7 @@ smoke="$(mktemp -d)"
 trap 'rm -rf -- "$smoke"' EXIT
 
 packages=("$directory/"bowero-source-*"-$suffix.tar.gz")
-test "${#packages[@]}" -eq 12
+test "${#packages[@]}" -eq 13
 
 extract_verified() {
   local archive="$(basename "$1")"
@@ -25,6 +25,7 @@ test "${suffix#"$version"-}" != "$suffix"
 
 # Validate templates without contacting services or using live credentials.
 export BOWERO_GMAIL_ACCOUNT=fixture@example.com
+export BOWERO_GITLAB_TOKEN=fixture-gitlab-token
 export BOWERO_DISCORD_BOT_TOKEN=fixture-bot-token
 export BOWERO_IMAP_PASSWORD=fixture-password
 export BOWERO_WEBHOOK_TOKEN=fixture-token

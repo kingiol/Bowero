@@ -1,0 +1,12 @@
+version: 1
+id: gitlab-example
+sources:
+  issues:
+    type: external
+    manifest: ./plugin.yaml
+    config:
+      project: group/project
+      token: "${secret:BOWERO_GITLAB_TOKEN}"
+      poll_interval_seconds: 300
+sinks:
+  database: {type: sqlite, path: ./output/issues.db}

@@ -21,7 +21,7 @@
 | HTTP 推送 | Webhook、签名 Webhook、事件回调 | Webhook 已完成 | 内置 |
 | 邮件 | Gmail、IMAP | Gmail、IMAP 已完成 | Gmail 内置，IMAP 官方插件 |
 | 协作与通信 | Telegram、Slack、Discord、飞书 | Telegram、Discord 已完成 | 官方插件优先 |
-| 开发协作 | GitHub Issues、GitLab Issues、Linear、Jira | GitHub 已完成 | 官方插件 |
+| 开发协作 | GitHub Issues、GitLab Issues、Linear、Jira | GitHub、GitLab Issues 已完成 | 官方插件 |
 | 数据库 | PostgreSQL、MySQL、SQLite、DuckDB | PostgreSQL 已完成 | 通用 Snapshot + 官方驱动 |
 | 对象存储 | S3、RustFS、MinIO、Azure Blob | S3 已完成 | 官方插件 |
 | 消息系统 | NATS JetStream、Kafka、Redis Streams、RabbitMQ、MQTT | NATS 已完成 | 官方插件 |
@@ -43,7 +43,7 @@
 
 ### S4 GitLab Issues
 
-复用 GitHub Issues 的分页、限流和 Issue 记录测试，单独验证项目路径、访问令牌和 PR/MR 过滤。
+复用 GitHub Issues 的分页、限流和 Issue 记录测试，单独验证项目路径、访问令牌和分页恢复。首版实现已进入仓库，真实 GitLab 项目联调仍需单独安排。
 
 ### S5 MySQL Snapshot
 

@@ -20,6 +20,8 @@ pub(super) fn known_code(code: &str) -> &'static str {
         "discord_access" => "discord_access",
         "discord_response" => "discord_response",
         "github_access" => "github_access",
+        "gitlab_access" => "gitlab_access",
+        "gitlab_response" => "gitlab_response",
         "gmail_account_mismatch" => "gmail_account_mismatch",
         "gmail_auth_required" => "gmail_auth_required",
         "gmail_resync_required" => "gmail_resync_required",
