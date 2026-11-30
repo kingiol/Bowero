@@ -1,0 +1,15 @@
+version: 1
+id: imap_example
+sources:
+  inbox:
+    type: external
+    manifest: ./plugin.yaml
+    config:
+      host: imap.example.com
+      username: mailbox@example.com
+      password: "${secret:BOWERO_IMAP_PASSWORD}"
+      mailbox: INBOX
+      poll_interval_seconds: 60
+      timeout_seconds: 30
+sinks:
+  database: {type: sqlite, path: ./output/mail.db}

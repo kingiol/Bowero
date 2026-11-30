@@ -76,6 +76,8 @@ M1 首发必须覆盖九个来源类别，每类至少有一个可运行的 Sour
 
 `rss_atom` 作为 M1 后的首个官方 Source 插件实现 RSS 2.0 和 Atom 定时拉取。它使用条目 ID 或链接作为稳定身份，内容摘要变化时生成新版本，复用 HTTP 超时、限流、凭据和恢复语义。该 Source 属于后续版本候选，不改变 `0.1.0` GitHub Release 的九种 Source 范围。
 
+`imap` 作为第二个 M1.1 官方 Source 插件使用 IMAPS 只读同步邮箱。它以 UID 和 UIDVALIDITY 保存进度，优先使用 `Message-ID` 作为邮件身份，复用 `communication.email.v1`。首版只覆盖密码认证、单一 mailbox、邮件头和解码后的文本正文。OAuth、附件下载、IDLE 推送和多 mailbox 订阅留给后续版本。
+
 内置 `jsonl` Sink 逐条追加完整记录，写入并同步成功后确认，允许重放造成同 ID 多行。启动时在独占锁下校验末尾，恢复可识别的未完成尾行。已结束但无法解析的记录视为文件损坏，暂停写入并报错。创建新输出文件后同步所在目录。内置 `sqlite` Sink 存一张 `records` 表，`id TEXT PRIMARY KEY`，同时保存 `source_instance_id`、`kind`、`data_type`、`ingested_at` 与完整 `record_json`。对同 ID 重放保持已有记录。两个 Sink 的业务输出独立于内部状态数据库。
 
 ### Gmail 同步与授权

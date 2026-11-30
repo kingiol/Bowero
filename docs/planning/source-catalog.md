@@ -19,7 +19,7 @@
 | 本地文件 | JSONL、CSV、SQLite、目录扫描 | JSONL 已完成 | 内置 |
 | HTTP 拉取 | JSON、RSS/Atom、GraphQL、分页 REST | JSON Poller、RSS/Atom 已完成，GraphQL 排入后续 | 通用 Source + 官方模板 |
 | HTTP 推送 | Webhook、签名 Webhook、事件回调 | Webhook 已完成 | 内置 |
-| 邮件 | Gmail、IMAP | Gmail 已完成 | Gmail 内置，IMAP 官方插件 |
+| 邮件 | Gmail、IMAP | Gmail、IMAP 已完成 | Gmail 内置，IMAP 官方插件 |
 | 协作与通信 | Telegram、Slack、Discord、飞书 | Telegram 已完成 | 官方插件优先 |
 | 开发协作 | GitHub Issues、GitLab Issues、Linear、Jira | GitHub 已完成 | 官方插件 |
 | 数据库 | PostgreSQL、MySQL、SQLite、DuckDB | PostgreSQL 已完成 | 通用 Snapshot + 官方驱动 |
@@ -35,7 +35,7 @@
 
 ### S2 IMAP
 
-使用 UID 和文件夹作为读取进度。验收覆盖初始同步、停机期间新增邮件、UIDVALIDITY 变化、重复同步、凭据失败和连接重建。
+使用 UID 和文件夹作为读取进度。验收覆盖初始同步、停机期间新增邮件、UIDVALIDITY 变化、重复同步、凭据失败和连接重建。首版实现已进入仓库，真实 IMAPS 服务联调仍需单独安排。
 
 ### S3 Slack 或 Discord
 
