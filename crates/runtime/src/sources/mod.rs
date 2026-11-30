@@ -1,3 +1,4 @@
+mod discord;
 mod github;
 mod gmail;
 mod http;
@@ -37,6 +38,7 @@ pub(crate) fn official_source(
     let mut registry = Registry::default();
     registry.register_source("http_json_poller", http_json::create)?;
     registry.register_source("imap", imap::create)?;
+    registry.register_source("discord", discord::create)?;
     registry.register_source("postgres_snapshot", postgres::create)?;
     registry.register_source("rss_atom", rss::create)?;
     registry.register_source("s3_jsonl", s3::create)?;

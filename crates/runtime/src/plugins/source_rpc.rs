@@ -17,6 +17,8 @@ pub(super) fn known_code(code: &str) -> &'static str {
     match code {
         "capacity_reached" => "capacity_reached",
         "delivery_failed" => "delivery_failed",
+        "discord_access" => "discord_access",
+        "discord_response" => "discord_response",
         "github_access" => "github_access",
         "gmail_account_mismatch" => "gmail_account_mismatch",
         "gmail_auth_required" => "gmail_auth_required",

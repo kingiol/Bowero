@@ -1,0 +1,11 @@
+type: discord
+version: 0.1.0
+role: source
+protocol_version: 2
+entry: ./bowero-source-plugin
+args: [discord]
+config_fields:
+  channel_id: {type: string, required: true}
+  token: {type: string, required: true}
+  poll_interval_seconds: {type: integer}
+secret_fields: [token]
