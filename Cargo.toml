@@ -30,3 +30,4 @@ tokio-util = "0.7"
 tokio-postgres = { version = "0.7", features = ["with-serde_json-1"] }
 tokio-postgres-rustls = { version = "0.14", features = ["ring"] }
 object_store = { version = "0.12", default-features = false, features = ["aws", "tls-webpki-roots"] }
+quick-xml = "0.38"

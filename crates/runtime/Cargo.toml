@@ -27,4 +27,5 @@ tokio-util.workspace = true
 tokio-postgres.workspace = true
 tokio-postgres-rustls.workspace = true
 object_store.workspace = true
+quick-xml.workspace = true
 tempfile = "3"

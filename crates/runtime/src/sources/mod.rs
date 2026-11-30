@@ -4,6 +4,7 @@ mod http;
 mod http_json;
 mod jetstream;
 mod postgres;
+mod rss;
 mod s3;
 mod telegram;
 mod webhook;
@@ -35,6 +36,7 @@ pub(crate) fn official_source(
     let mut registry = Registry::default();
     registry.register_source("http_json_poller", http_json::create)?;
     registry.register_source("postgres_snapshot", postgres::create)?;
+    registry.register_source("rss_atom", rss::create)?;
     registry.register_source("s3_jsonl", s3::create)?;
     registry.source(kind, spec, std::path::Path::new("."))
 }

@@ -72,6 +72,10 @@ M1 首发必须覆盖九个来源类别，每类至少有一个可运行的 Sour
 2. 拉取型代表 Source 优先复用现有游标协议。用分页失败、上游限流和两个独立 Source Instance 验证恢复与隔离。
 3. Webhook 和 JetStream 的插件通过握手协商使用逐条持久受理结果，结果与提交的记录关联。Webhook 在主 Runtime 持久受理后返回 `202`，保留原有冲突、鉴权和回压响应。JetStream 在主 Runtime 持久受理后 ACK，未确认时由 broker 重投。保留既有第三方协议 v1 插件的兼容性。
 
+### M1.1 Source 扩展
+
+`rss_atom` 作为 M1 后的首个官方 Source 插件实现 RSS 2.0 和 Atom 定时拉取。它使用条目 ID 或链接作为稳定身份，内容摘要变化时生成新版本，复用 HTTP 超时、限流、凭据和恢复语义。该 Source 属于后续版本候选，不改变 `0.1.0` GitHub Release 的九种 Source 范围。
+
 内置 `jsonl` Sink 逐条追加完整记录，写入并同步成功后确认，允许重放造成同 ID 多行。启动时在独占锁下校验末尾，恢复可识别的未完成尾行。已结束但无法解析的记录视为文件损坏，暂停写入并报错。创建新输出文件后同步所在目录。内置 `sqlite` Sink 存一张 `records` 表，`id TEXT PRIMARY KEY`，同时保存 `source_instance_id`、`kind`、`data_type`、`ingested_at` 与完整 `record_json`。对同 ID 重放保持已有记录。两个 Sink 的业务输出独立于内部状态数据库。
 
 ### Gmail 同步与授权

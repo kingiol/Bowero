@@ -30,6 +30,7 @@
 | [产品规格](planning/product-spec.md) | 目标用户、代表场景与产品验证指标 |
 | [CLI 常驻采集设计](planning/cli-background-service.md) | 后台托管、用户配置目录、采集状态与故障恢复 |
 | [路线图](planning/roadmap.md) | 阶段目标、依赖与退出条件 |
+| [Source 扩展目录](planning/source-catalog.md) | Source 分类、交付边界、候选连接器和准入标准 |
 | [M1 实施与验收](milestones/m1/execution.md) | 验收标准、实施顺序与复验命令 |
 | [M1 验收记录](milestones/m1/verification.md) | 已取得的验证证据与待完成事项 |
 | [0.1.0 发布说明草案](releases/0.1.0.md) | 候选包平台、安装方法与 SDK 入口 |

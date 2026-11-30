@@ -252,6 +252,7 @@ dependencies = [
  "chrono",
  "futures-util",
  "object_store",
+ "quick-xml",
  "reqwest",
  "rusqlite",
  "rustls",

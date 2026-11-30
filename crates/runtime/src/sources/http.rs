@@ -20,10 +20,13 @@ pub async fn send(request: RequestBuilder, context: &SourceContext) -> Result<Re
     }
 }
 
-pub async fn read<T: DeserializeOwned>(
-    mut response: Response,
-    context: &SourceContext,
-) -> Result<T> {
+pub async fn read<T: DeserializeOwned>(response: Response, context: &SourceContext) -> Result<T> {
+    let body = read_bytes(response, context).await?;
+    serde_json::from_slice(&body)
+        .map_err(|_| Error::new("upstream_response", "Upstream returned an invalid response"))
+}
+
+pub async fn read_bytes(mut response: Response, context: &SourceContext) -> Result<Vec<u8>> {
     const MAX_BYTES: usize = 32 * 1024 * 1024;
     let mut body = Vec::new();
     loop {
@@ -42,8 +45,7 @@ pub async fn read<T: DeserializeOwned>(
         }
         body.extend_from_slice(&chunk);
     }
-    serde_json::from_slice(&body)
-        .map_err(|_| Error::new("upstream_response", "Upstream returned an invalid response"))
+    Ok(body)
 }
 
 pub fn retry_after(headers: &HeaderMap) -> Option<Duration> {

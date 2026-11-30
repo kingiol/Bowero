@@ -1,0 +1,12 @@
+version: 1
+id: rss_atom_example
+sources:
+  feed:
+    type: external
+    manifest: ./plugin.yaml
+    config:
+      url: https://example.com/feed.xml
+      poll_interval_seconds: 300
+      timeout_seconds: 30
+sinks:
+  database: {type: sqlite, path: ./output/feed.db}

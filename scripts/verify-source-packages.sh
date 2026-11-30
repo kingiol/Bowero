@@ -10,7 +10,7 @@ smoke="$(mktemp -d)"
 trap 'rm -rf -- "$smoke"' EXIT
 
 packages=("$directory/"bowero-source-*"-$suffix.tar.gz")
-test "${#packages[@]}" -eq 9
+test "${#packages[@]}" -eq 10
 
 extract_verified() {
   local archive="$(basename "$1")"
