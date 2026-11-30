@@ -2,7 +2,7 @@
 
 目标发布版为 `0.1.0`。九种官方 Source 已进入本地候选。下表记录已取得的证据和各项尚待完成的发布验收。完整通过条件见 [M1 实施与验收](execution.md)。
 
-2026-11-29，M1 `0.1.0` 候选版通过工程验收。Linux Telegram 真实联调、公开发布、公开安装复验和开发者试用作为后续事项。 [M1 签收条件](execution.md#m1-签收条件)
+2026-11-29，M1 `0.1.0` 候选版通过工程验收。当前发布范围收敛为 GitHub Release 的 Runtime 与九种官方 Source 安装包。Linux Telegram 真实联调、GitHub Release 安装复验和开发者试用作为后续事项。Go Module、npm Registry 和 Python 包的公开发布暂缓。 [M1 签收条件](execution.md#m1-签收条件)
 
 候选代码为 `66ad5c2`。macOS arm64 和断网 Ubuntu 22.04 x86_64 各通过 30 项 Rust 自动测试，并从同一提交重建 Runtime 和九种官方插件，运行各自的独立解包验证。macOS 和 Debian 12 分别从候选 Runtime 归档通过 Quickstart、状态重跑与版本保护测试。两平台在仓库外按候选版本安装 Go 和 Node.js SDK，分别驱动同版 Runtime 向两个 Sink 写入同样的三条预期记录。Rust Embedded 源码归档重新打包并校验。两个平台的 Runtime、18 个插件、npm 包和 Rust 源码包共 22 个归档已核对 SHA-256。本机产物位于 `.state/m1-candidate-66ad5c2/`。托管 CI 的已验证提交为 `844bced`。 [双平台 CI](https://github.com/kingiol/Bowero/actions/runs/46216725858)
 
@@ -26,7 +26,7 @@
 | A14 HTTP JSON Poller | 从独立目录加载两个官方插件实例并连接本机 HTTP 服务。两个实例可分别保存相同的上游 ID 和内容，同一实例重复输入保持原行数，变更内容产生新版本。实例收到 `429` 时，控制 API 返回 `degraded` 并报告该实例的 `rate_limited`，另一个实例照常写入。请求超时仅影响对应实例，恢复后状态回到 `running`，重启后两个实例均无重复记录。 | 从公开安装包复验。 |
 | A15 PostgreSQL | 用真实 PostgreSQL 17 和专用只读账号测试五行、每页两行。注入第三行受理失败，重跑取得全部五行，后续重跑无重复。变更一行产生一个新版本，拒绝无 SELECT 权限的表。 | 从公开安装包复验。 |
 | A16 S3 兼容对象存储 | 用真实 RustFS 1.0.0 测试跨页列举、prefix 边界、中途写入失败后恢复、同对象新内容及无效凭据。仅允许列举和读取的 STS 凭据成功读取两条记录，写入测试被拒绝。用 macOS 安装包验证同一内容的两个显式对象版本均保留原始版本 ID。 | 从公开安装包复验。 |
-| A17 官方 Source 插件 | macOS arm64 和 Linux x86_64 各九个包通过版本、SHA-256、许可文件和配置校验。两平台用 CLI 与预构建 Rust Embedded 宿主分别运行独立解包的 JSONL、Webhook、HTTP JSON Poller、PostgreSQL、S3、GitHub Issues、JetStream 和 Gmail。JSONL、Webhook、GitHub Issues、JetStream 已实测双向切换，Gmail 在 macOS 上也完成双向切换。macOS 的 CLI 和 Embedded 均通过 Telegram 真实入库与双向切换。两平台的官方 Gmail 插件均写入两封真实测试邮件并保存 checkpoint。macOS 用 CLI 和 Embedded 独立复验真实 GitHub 仓库，各自完成双向切换，完整扫描的记录 ID、来源与载荷一致。JetStream 复用同一 durable consumer 切换后继续接收，五条记录与独立重放一致。 | 两平台从公开地址安装，以及 Linux CLI 和 Embedded 的 Telegram 真实联调暂缓。 |
+| A17 官方 Source 插件 | macOS arm64 和 Linux x86_64 各九个包通过版本、SHA-256、许可文件和配置校验。两平台用 CLI 与预构建 Rust Embedded 宿主分别运行独立解包的 JSONL、Webhook、HTTP JSON Poller、PostgreSQL、S3、GitHub Issues、JetStream 和 Gmail。JSONL、Webhook、GitHub Issues、JetStream 已实测双向切换，Gmail 在 macOS 上也完成双向切换。macOS 的 CLI 和 Embedded 均通过 Telegram 真实入库与双向切换。两平台的官方 Gmail 插件均写入两封真实测试邮件并保存 checkpoint。macOS 用 CLI 和 Embedded 独立复验真实 GitHub 仓库，各自完成双向切换，完整扫描的记录 ID、来源与载荷一致。JetStream 复用同一 durable consumer 切换后继续接收，五条记录与独立重放一致。 | GitHub Release 公开地址安装复验待完成。Linux CLI 和 Embedded 的 Telegram 真实联调暂缓。 |
 | A18 官方插件持久确认 | 官方 Webhook 经 SQLite 写失败和 10,000 条队列上限验证 `503` 和 `Retry-After`，容量恢复后原请求可重试。在提交前、持久受理后且响应前分别断连。连接若还能发回响应，返回 `503` 和 `Retry-After`。重发同一 `Idempotency-Key` 后，SQLite 中只有一条记录。官方 JetStream 在真实 NATS 2.11.9 的相同受理窗口断连，broker 重投后仍有三个唯一 ID。现有 v1 第三方插件回归通过。 | 在公开安装包上复验。 |
 
 ## A10 试用记录

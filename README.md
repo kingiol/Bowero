@@ -32,6 +32,7 @@ sqlite3 examples/offline/output/activity.db 'SELECT count(*) FROM records;'
 | 接入自己的数据 | [真实来源示例](examples/live/README.md) · [官方 Source 插件](examples/official/) |
 | 嵌入 Rust 应用 | [Embedded 示例](crates/runtime/examples/embedded.rs) · [独立应用集成步骤](docs/guides/embed-in-rust.md) |
 | 用 Python、Go 或 Node.js 控制独立运行的 Runtime | [Python SDK](sdks/python/README.md) · [Go SDK](sdks/go/README.md) · [Node.js SDK](sdks/node/README.md) |
+| 让不同语言开发者试用同一条 Pipeline | [Developer trial](examples/trial/README.md) |
 | 编写自定义 Source 或 Sink | [Python Source 与 Sink 模板](QUICKSTART.md#改写并运行-python-插件) · [Go Source 示例](examples/plugins/go_source/README.md) · [插件协议](protocol/README.md) |
 | 从远端控制 Runtime | [自托管 HTTPS 网关](examples/server/README.md) |
 | 贡献代码或报告问题 | [贡献指南](CONTRIBUTING.md) |

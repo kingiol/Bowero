@@ -1,0 +1,10 @@
+version: 1
+id: developer_trial
+sources:
+  local_fixture:
+    type: local_jsonl
+    path: ./input.jsonl
+sinks:
+  database:
+    type: sqlite
+    path: ./output/activity.db

@@ -1,0 +1,8 @@
+{
+  "name": "bowero-developer-trial-node",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@bowero/sdk": "file:../../../sdks/node"
+  }
+}

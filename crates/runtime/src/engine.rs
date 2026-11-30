@@ -221,12 +221,12 @@ impl Runtime {
 
     /// Expose committed records from a named SQLite Sink in this Pipeline.
     pub fn record_feed(&self, sink: &str) -> Result<RecordFeed> {
-        if !self
+        if self
             .loaded
             .pipeline
             .sinks
             .get(sink)
-            .is_some_and(|spec| spec.kind == "sqlite")
+            .is_none_or(|spec| spec.kind != "sqlite")
         {
             return Err(Error::config(
                 "Record feed requires a configured SQLite Sink",

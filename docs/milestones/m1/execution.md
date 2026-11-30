@@ -6,7 +6,7 @@ M1 让开发者在 macOS 或 Linux 上运行、嵌入和扩展同一条管道。
 
 完成 A01–A09、A11–A12 与 A14–A18 的候选验收。A09 使用两平台候选归档验收安装和运行。A17 的 Telegram 真实联调用 macOS 的 CLI 和 Rust Embedded 验收。Go 与 Node.js SDK 均需在仓库外安装候选版本，并驱动同版 Runtime 完成 A11。
 
-Linux Telegram 真实联调、公开发布、公开安装复验（包括 A13）和开发者试用（A10）列为后续事项。公开分发仍按发布流程验证版本、归档校验和及安装结果。试用结果用于指导入门改进和后续产品投入。 [候选验收证据](verification.md)
+Linux Telegram 真实联调、GitHub Release 发布、GitHub Release 安装复验和开发者试用（A10）列为后续事项。Go Module、npm Registry 和 Python 包的公开发布暂缓。试用结果用于指导入门改进和后续产品投入。 [候选验收证据](verification.md)
 
 ## 开始实施前
 

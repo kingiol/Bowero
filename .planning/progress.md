@@ -15,3 +15,4 @@
 - 候选提交 `a61cb93` 补齐原生 Source、Processor、Sink 的公开 SDK 回归及 Rust 源码包许可证。23 项 Rust 测试和源码包构建验证通过，独立 Cargo 项目从解包后的 SDK 复验通过。源码包记录同一提交。发布授权和真实测试账号输入尚未就绪。
 - 产品负责人确认 HTTP JSON Poller、PostgreSQL、S3 兼容对象存储与官方 Source 插件化属于 M1 首发验收。已补 M1-08 至 M1-12、A14 至 A18 和对应发布依赖。原有候选包证据保留，新范围待实现与验证。
 - 九种官方 Source 和协议 v2 已实现。HTTP 限流及超时恢复、PostgreSQL 17 只读分页与重跑、RustFS 1.0.0 只读 STS 与对象版本均通过实测。Webhook 和 JetStream 注入提交前及持久受理后断连并验证去重和重投。macOS arm64 和 Linux x86_64 各 28 项自动测试通过，每个平台的 Runtime 与九个独立安装包都已验证 SHA-256 和 JSONL 双宿主加载。公开发布、真实 Gmail/Telegram、完整双形态验收和开发者试用仍待完成。
+- 2026-11-30 发布范围收敛为 GitHub Release 的 Runtime 与九种官方 Source 安装包。Linux Telegram 真实联调和 Go/npm/Python 公开包发布暂缓。新增 `examples/trial`，供 Go、Node.js 和 Python 开发者使用同一离线 Pipeline 体验启动、状态查询、记录读取和停止。
