@@ -51,7 +51,7 @@
 
 ### S6 Kafka 或 Redis Streams
 
-验证消费位置、ACK、重投、重复消息和多实例竞争。Redis Streams 首版实现已进入仓库，真实 Redis 测试服务联调仍需单独安排。跨消费者 pending claim 留给后续版本。
+验证消费位置、ACK、重投、重复消息和多实例竞争。Redis Streams 首版实现已进入仓库。2026-12-01 在本机 Redis 8.12.0 完成 group 创建、消息受理、ACK、停止后重启继续消费和 pending 为零的联调。跨消费者 pending claim 留给后续版本。
 
 ## Source 准入标准
 

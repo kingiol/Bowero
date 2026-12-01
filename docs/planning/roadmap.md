@@ -19,7 +19,7 @@
 | M1b 可靠交付与基础来源 | Telegram Bot、GitHub Issues、Gmail、Webhook、JetStream 和本地 JSONL。Standalone 提供本机控制 API | 源端确认、限流、Gmail 授权与增量同步、进程中断、目的地独立恢复、鉴权和启停 |
 | M1c 开发者预览候选 | 补齐 HTTP JSON Poller、PostgreSQL 和 S3 兼容对象存储。交付九种官方 Source 插件、Go 与 Node.js SDK 候选包、模板和 Quickstart | 九类代表 Source 通过候选验收，两平台安装官方插件，原有内置形态保持交付语义，两个 SDK 候选版本能驱动真实 Runtime |
 
-M1a 是内部样板，M1b 可用于团队试运行，M1c 交付开发者预览候选版。Linux Telegram 真实联调、公开发布、公开安装复验与开发者试用后续安排。 [M1 签收条件](../milestones/m1/execution.md#m1-签收条件)
+M1a 是内部样板，M1b 可用于团队试运行，M1c 已交付 `v0.1.0` Developer Preview。公开 Release 安装复验和三语言内部试用已完成。Linux Telegram 真实联调、外部开发者试用和 M1.1 Source 的真实服务验收继续推进。 [M1 签收条件](../milestones/m1/execution.md#m1-签收条件)
 
 ## 阶段间依赖与投入决定
 

@@ -1,12 +1,12 @@
 # M1 实施与验收
 
-M1 让开发者在 macOS 或 Linux 上运行、嵌入和扩展同一条管道。M1 覆盖九个来源类别，每类一个代表 Source，九种 Source 均可通过官方插件独立安装。M1 同时交付 Rust Embedded SDK 和可按版本安装的 Go 与 Node.js SDK 候选包。目标版本为 `0.1.0` Developer Preview，公开发布另行安排。 [来源清单与部署契约](../../reference/runtime-spec.md#来源与目的地)
+M1 让开发者在 macOS 或 Linux 上运行、嵌入和扩展同一条管道。M1 覆盖九个来源类别，每类一个代表 Source，九种 Source 均可通过官方插件独立安装。M1 同时交付 Rust Embedded SDK 和可按版本安装的 Go 与 Node.js SDK 候选包。`0.1.0` Developer Preview 已于 2026-11-30 通过 GitHub Release 公开发布。 [来源清单与部署契约](../../reference/runtime-spec.md#来源与目的地)
 
 ## M1 签收条件
 
 完成 A01–A09、A11–A12 与 A14–A18 的候选验收。A09 使用两平台候选归档验收安装和运行。A17 的 Telegram 真实联调用 macOS 的 CLI 和 Rust Embedded 验收。Go 与 Node.js SDK 均需在仓库外安装候选版本，并驱动同版 Runtime 完成 A11。
 
-Linux Telegram 真实联调、GitHub Release 发布、GitHub Release 安装复验和开发者试用（A10）列为后续事项。Go Module、npm Registry 和 Python 包的公开发布暂缓。试用结果用于指导入门改进和后续产品投入。 [候选验收证据](verification.md)
+Linux Telegram 真实联调、三位外部开发者的 A10 试用观察和 M1.1 Source 的真实服务联调仍是后续事项。GitHub Release 安装复验已完成。Go Module、npm Registry 和 Python 包的公开发布暂缓。试用结果用于指导入门改进和后续产品投入。 [验收证据](verification.md)
 
 ## 开始实施前
 
@@ -182,6 +182,6 @@ python3 scripts/verify-public-sdks.py "${BOWERO_NPM_PACKAGE:?}" \
 
 疑似丢失或目的地损坏时先停止 Source，保留状态目录及各目的地快照，避免重复覆盖。修复目的地后，在运行时停止的情况下用同版 CLI 按 `delivery_id` 标记重试，再用同配置启动并核对待处理计数。CLI 拒绝重试已交付记录。管理者可以在排空后切换配置。凡更新状态 Schema 的版本必须通过升级样本测试，处置回退时从已确认兼容的状态备份恢复或继续使用能读当前格式的版本。单独换回旧二进制之前要确认状态兼容。涉及已接收新增数据时，先核对上游重放窗口和输出状态。
 
-M1 按[候选验收条件](#m1-签收条件)签收。对外发布后执行 A13，并从公开下载地址复验 Runtime 和九种官方 Source 的安装。邀请开发者试用时按 A10 的步骤记录结果。
+M1 按[验收条件](#m1-签收条件)完成公开 Developer Preview 交付。A13 的公开安装基础复验已完成，A10 的内部三语言试用已完成。后续重点是外部开发者试用、Linux Telegram 真实联调和 M1.1 Source 的真实服务验收。
 
 [文档索引](../../README.md) · [运行时规格](../../reference/runtime-spec.md) · [阶段路线图](../../planning/roadmap.md)

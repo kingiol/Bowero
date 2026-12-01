@@ -25,11 +25,11 @@
 | A11 双 SDK | Go 和 Node.js 各自驱动真实 Standalone 与外部插件。覆盖重复启停、鉴权、取消、两个目的地中的三条记录和 SQLite 核对。另在 Go 1.23.12 与 Node.js 22 验证。 |  |
 | A12 Gmail | macOS arm64 用真实 Desktop OAuth 授权及两个标记邮件，通过候选包的 `official_gmail` 联调。内置 Source 首次导入并保存 checkpoint，停机收件后由官方插件从同一状态同步增量。切回内置 Source 后两封邮件各有一条记录，与独立插件扫描的记录一致。本地模拟继续覆盖令牌刷新、失效游标重同步和授权撤销。 | 公开安装包复验见 A17。 |
 | A13 公开安装 | `scripts/verify-public-sdks.py --candidate-ref` 从浅克隆的同一提交制作候选包。仓库外项目通过本地 Go Module Proxy 安装 `v0.1.0`，通过 npm 从 tarball 安装 `@bowero/sdk@0.1.0`。两包都含许可证，公开 TypeScript 声明通过 strict 编译。macOS arm64 和断网 Ubuntu 22.04 x86_64 的最新候选均通过内容核对。Ubuntu 使用 Go 1.23.12 和 Node.js 22，两套 SDK 各自驱动解包的 Runtime，两个目的地收到相同的三条预期记录。含错误载荷或两个目的地内容不一致的 3 行结果均会被拒绝。Go 模块路径已从公开 Go Module Proxy 实测，公开伪版本 `v0.0.0-20261128134905-e6d458d2b3a0` 通过校验和验证并完成 Pipeline。保留的 npm tarball 通过 SHA-256 校验和离线发布预演。 | 按批准的版本和 npm 包名公开发布，再从 Go Module Proxy 和 npm Registry 安装 `0.1.0` 并运行同样的用例。 |
-| A14 HTTP JSON Poller | 从独立目录加载两个官方插件实例并连接本机 HTTP 服务。两个实例可分别保存相同的上游 ID 和内容，同一实例重复输入保持原行数，变更内容产生新版本。实例收到 `429` 时，控制 API 返回 `degraded` 并报告该实例的 `rate_limited`，另一个实例照常写入。请求超时仅影响对应实例，恢复后状态回到 `running`，重启后两个实例均无重复记录。 | 从公开安装包复验。 |
-| A15 PostgreSQL | 用真实 PostgreSQL 17 和专用只读账号测试五行、每页两行。注入第三行受理失败，重跑取得全部五行，后续重跑无重复。变更一行产生一个新版本，拒绝无 SELECT 权限的表。 | 从公开安装包复验。 |
-| A16 S3 兼容对象存储 | 用真实 RustFS 1.0.0 测试跨页列举、prefix 边界、中途写入失败后恢复、同对象新内容及无效凭据。仅允许列举和读取的 STS 凭据成功读取两条记录，写入测试被拒绝。用 macOS 安装包验证同一内容的两个显式对象版本均保留原始版本 ID。 | 从公开安装包复验。 |
+| A14 HTTP JSON Poller | 从独立目录加载两个官方插件实例并连接本机 HTTP 服务。两个实例可分别保存相同的上游 ID 和内容，同一实例重复输入保持原行数，变更内容产生新版本。实例收到 `429` 时，控制 API 返回 `degraded` 并报告该实例的 `rate_limited`，另一个实例照常写入。请求超时仅影响对应实例，恢复后状态回到 `running`，重启后两个实例均无重复记录。 | 公开包已完成基础安装与配置校验，行为级公开包复验仍待继续。 |
+| A15 PostgreSQL | 用真实 PostgreSQL 17 和专用只读账号测试五行、每页两行。注入第三行受理失败，重跑取得全部五行，后续重跑无重复。变更一行产生一个新版本，拒绝无 SELECT 权限的表。 | 公开包已完成基础安装与配置校验，行为级公开包复验仍待继续。 |
+| A16 S3 兼容对象存储 | 用真实 RustFS 1.0.0 测试跨页列举、prefix 边界、中途写入失败后恢复、同对象新内容及无效凭据。仅允许列举和读取的 STS 凭据成功读取两条记录，写入测试被拒绝。用 macOS 安装包验证同一内容的两个显式对象版本均保留原始版本 ID。 | 公开包已完成基础安装与配置校验，行为级公开包复验仍待继续。 |
 | A17 官方 Source 插件 | 候选包阶段已完成双平台官方插件版本、SHA-256、许可文件、配置和双形态验收。`v0.1.0` 公开 Release 复验完成，两个 Runtime 归档和 18 个 Source 归档的 SHA-256 均通过，macOS Runtime 离线运行得到三条记录，9 个 macOS Source 包配置校验通过。M1.1 的 RSS/Atom、IMAP、Discord 和 GitLab 插件属于后续增量。 | Linux CLI 和 Embedded 的 Telegram 真实联调暂缓。 |
-| A18 官方插件持久确认 | 官方 Webhook 经 SQLite 写失败和 10,000 条队列上限验证 `503` 和 `Retry-After`，容量恢复后原请求可重试。在提交前、持久受理后且响应前分别断连。连接若还能发回响应，返回 `503` 和 `Retry-After`。重发同一 `Idempotency-Key` 后，SQLite 中只有一条记录。官方 JetStream 在真实 NATS 2.11.9 的相同受理窗口断连，broker 重投后仍有三个唯一 ID。现有 v1 第三方插件回归通过。 | 在公开安装包上复验。 |
+| A18 官方插件持久确认 | 官方 Webhook 经 SQLite 写失败和 10,000 条队列上限验证 `503` 和 `Retry-After`，容量恢复后原请求可重试。在提交前、持久受理后且响应前分别断连。连接若还能发回响应，返回 `503` 和 `Retry-After`。重发同一 `Idempotency-Key` 后，SQLite 中只有一条记录。官方 JetStream 在真实 NATS 2.11.9 的相同受理窗口断连，broker 重投后仍有三个唯一 ID。现有 v1 第三方插件回归通过。 | 公开包已完成基础安装与配置校验，行为级公开包复验仍待继续。 |
 
 ## 公开 Release 复验记录
 
