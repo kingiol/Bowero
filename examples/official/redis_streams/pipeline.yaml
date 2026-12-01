@@ -1,0 +1,15 @@
+version: 1
+id: redis-example
+sources:
+  events:
+    type: external
+    manifest: ./plugin.yaml
+    config:
+      url: "${secret:BOWERO_REDIS_URL}"
+      stream: activity
+      group: bowero
+      consumer: trial-1
+      count: 100
+      block_ms: 5000
+sinks:
+  database: {type: sqlite, path: ./output/events.db}

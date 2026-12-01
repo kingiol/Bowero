@@ -84,6 +84,8 @@ M1 首发必须覆盖九个来源类别，每类至少有一个可运行的 Sour
 
 `mysql_snapshot` 作为后续 M1.1 官方 Source 插件使用只读的 MySQL Repeatable Read 快照。它按数据库、表和稳定主键分页读取行，将 MySQL 标量值转换为 JSON，按主键和行内容摘要区分记录版本。首版覆盖本地连接、远程 TLS、权限错误、重复扫描和行内容变更，CDC 与多表关联留给后续版本。
 
+`redis_streams` 作为后续 M1.1 官方 Source 插件使用 Redis consumer group 读取单一 Stream。它先读取当前 consumer 的 pending entries，再读取新 entry，只有 Runtime 持久受理后才发送 ACK，重投通过稳定 Stream entry ID 去重。首版覆盖 group 创建、消费位置、ACK 和中断恢复，跨消费者 pending claim 留给后续版本。
+
 内置 `jsonl` Sink 逐条追加完整记录，写入并同步成功后确认，允许重放造成同 ID 多行。启动时在独占锁下校验末尾，恢复可识别的未完成尾行。已结束但无法解析的记录视为文件损坏，暂停写入并报错。创建新输出文件后同步所在目录。内置 `sqlite` Sink 存一张 `records` 表，`id TEXT PRIMARY KEY`，同时保存 `source_instance_id`、`kind`、`data_type`、`ingested_at` 与完整 `record_json`。对同 ID 重放保持已有记录。两个 Sink 的业务输出独立于内部状态数据库。
 
 ### Gmail 同步与授权
@@ -153,6 +155,7 @@ processors: []
 | `github_issues` | `repository`，格式为 `owner/repo` | `token`，`poll_interval_seconds` 默认 300 |
 | `gitlab_issues` | `project`，格式为 `group/project` | `token`，`poll_interval_seconds` 默认 300 |
 | `mysql_snapshot` | `connection`、`database`、`table`、`key_column` | `page_size` 默认 128 |
+| `redis_streams` | `url`、`stream`、`group`、`consumer` | `count` 默认 100，`block_ms` 默认 5000 |
 | `gmail` | `account`、`credentials_file` | `initial_sync_days` 默认 7，`poll_interval_seconds` 默认 60 |
 | `http_webhook` | `listen`、`token` | `path`，默认 `/events` |
 | `nats_jetstream` | `url`、`stream`、`consumer` | `credentials_file` |

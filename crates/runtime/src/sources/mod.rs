@@ -8,6 +8,7 @@ mod imap;
 mod jetstream;
 mod mysql;
 mod postgres;
+mod redis;
 mod rss;
 mod s3;
 mod telegram;
@@ -43,6 +44,7 @@ pub(crate) fn official_source(
     registry.register_source("discord", discord::create)?;
     registry.register_source("gitlab_issues", gitlab::create)?;
     registry.register_source("mysql_snapshot", mysql::create)?;
+    registry.register_source("redis_streams", redis::create)?;
     registry.register_source("postgres_snapshot", postgres::create)?;
     registry.register_source("rss_atom", rss::create)?;
     registry.register_source("s3_jsonl", s3::create)?;

@@ -24,7 +24,7 @@
 | 开发协作 | GitHub Issues、GitLab Issues、Linear、Jira | GitHub、GitLab Issues 已完成 | 官方插件 |
 | 数据库 | PostgreSQL、MySQL、SQLite、DuckDB | PostgreSQL、MySQL 已完成 | 通用 Snapshot + 官方驱动 |
 | 对象存储 | S3、RustFS、MinIO、Azure Blob | S3 已完成 | 官方插件 |
-| 消息系统 | NATS JetStream、Kafka、Redis Streams、RabbitMQ、MQTT | NATS 已完成 | 官方插件 |
+| 消息系统 | NATS JetStream、Kafka、Redis Streams、RabbitMQ、MQTT | NATS、Redis Streams 已完成 | 官方插件 |
 | 个人活动 | Google Calendar、CalDAV、Todoist | 暂无 | 官方插件 |
 
 ## 第一批排期
@@ -51,7 +51,7 @@
 
 ### S6 Kafka 或 Redis Streams
 
-验证消费位置、ACK、重投、重复消息和多实例竞争。优先选择一个有明确 Rust 客户端和本地测试服务的实现。
+验证消费位置、ACK、重投、重复消息和多实例竞争。Redis Streams 首版实现已进入仓库，真实 Redis 测试服务联调仍需单独安排。跨消费者 pending claim 留给后续版本。
 
 ## Source 准入标准
 

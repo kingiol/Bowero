@@ -16,6 +16,7 @@ futures-util.workspace = true
 axum.workspace = true
 chrono.workspace = true
 reqwest.workspace = true
+redis.workspace = true
 rustls.workspace = true
 rustls-native-certs.workspace = true
 rusqlite.workspace = true

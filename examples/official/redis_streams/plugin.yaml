@@ -1,0 +1,14 @@
+type: redis_streams
+version: 0.1.0
+role: source
+protocol_version: 2
+entry: ./bowero-source-plugin
+args: [redis_streams]
+config_fields:
+  url: {type: string, required: true}
+  stream: {type: string, required: true}
+  group: {type: string, required: true}
+  consumer: {type: string, required: true}
+  count: {type: integer}
+  block_ms: {type: integer}
+secret_fields: [url]
