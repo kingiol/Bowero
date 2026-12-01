@@ -1,0 +1,14 @@
+version: 1
+id: mysql-example
+sources:
+  items:
+    type: external
+    manifest: ./plugin.yaml
+    config:
+      connection: "${secret:BOWERO_MYSQL_CONNECTION}"
+      database: fixture
+      table: items
+      key_column: id
+      page_size: 128
+sinks:
+  database: {type: sqlite, path: ./output/items.db}

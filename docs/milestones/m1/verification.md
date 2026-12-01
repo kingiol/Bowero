@@ -2,7 +2,9 @@
 
 目标发布版为 `0.1.0`。九种官方 Source 已进入本地候选。下表记录已取得的证据和各项尚待完成的发布验收。完整通过条件见 [M1 实施与验收](execution.md)。
 
-2026-11-29，M1 `0.1.0` 候选版通过工程验收。当前发布范围收敛为 GitHub Release 的 Runtime 与九种官方 Source 安装包。Linux Telegram 真实联调、GitHub Release 安装复验和开发者试用作为后续事项。Go Module、npm Registry 和 Python 包的公开发布暂缓。 [M1 签收条件](execution.md#m1-签收条件)
+2026-11-29，M1 `0.1.0` 候选版通过工程验收。2026-12-01，GitHub Release 公开安装复验完成。当前发布范围为 GitHub Release 的 Runtime 与九种官方 Source 安装包。Linux Telegram 真实联调和开发者试用仍作为后续事项。Go Module、npm Registry 和 Python 包的公开发布暂缓。 [M1 签收条件](execution.md#m1-签收条件) · [公开 Release](https://github.com/kingiol/Bowero/releases/tag/v0.1.0)
+
+公开 Release 复验使用 GitHub Release `v0.1.0` 的 20 个 Runtime 与 Source 归档及对应 SHA-256 文件。macOS arm64 和 Linux x86_64 归档的校验和全部通过。macOS Runtime 从公开归档执行 `--version`、`validate` 和离线 `run --once`，SQLite 中得到三条记录。9 个 macOS 官方 Source 包解包后，使用脱敏 fixture 凭据完成配置校验，全部通过。M1.1 的 RSS/Atom、IMAP、Discord 和 GitLab 增量未上传到 `v0.1.0` Release。
 
 候选代码为 `66ad5c2`。macOS arm64 和断网 Ubuntu 22.04 x86_64 各通过 30 项 Rust 自动测试，并从同一提交重建 Runtime 和九种官方插件，运行各自的独立解包验证。macOS 和 Debian 12 分别从候选 Runtime 归档通过 Quickstart、状态重跑与版本保护测试。两平台在仓库外按候选版本安装 Go 和 Node.js SDK，分别驱动同版 Runtime 向两个 Sink 写入同样的三条预期记录。Rust Embedded 源码归档重新打包并校验。两个平台的 Runtime、18 个插件、npm 包和 Rust 源码包共 22 个归档已核对 SHA-256。本机产物位于 `.state/m1-candidate-66ad5c2/`。托管 CI 的已验证提交为 `844bced`。 [双平台 CI](https://github.com/kingiol/Bowero/actions/runs/46216725858)
 
@@ -18,7 +20,7 @@
 | A06 Telegram、GitHub、Webhook | macOS arm64 的 CLI 和 Rust Embedded 各自从真实 Telegram Bot 收取三条独立标记消息。每组用同一状态目录从内置 Source 切换到独立解包的官方插件再切回，每次 offset 都推进，SQLite 中三条各出现一次。模拟 Bot API 覆盖持久确认前后的 offset 边界。已从真实 GitHub 公共仓库读取 Issue，分页模拟确认限流后继续重试同一页并过滤 PR。真实本机 Webhook 覆盖 401、400、202 和 409。 |  |
 | A07 JetStream | 本机真实 NATS Server 2.11.9。测试先取一条且不 ACK，再启动 Runtime，确认 broker 重投，最终输出三个唯一 ID。 |  |
 | A08 插件 | 仓库外 Python Source 与 Sink 在 CLI 和 Embedded 均运行，切换宿主并复用状态目录后保持三条输出。覆盖版本不兼容、非法 JSON-RPC、握手超时和异常进程恢复。独立 Rust 项目从 `bowero-runtime` 源码包接入原生 Source、Processor 和 Sink，核验两个 Source 实例独立、转换和过滤结果一致、重启后两处目的地均无重复。另用含许可证的同版源码包构建 16 行独立宿主，实测处理三条记录、响应 Ctrl+C 正常关闭、CLI 复用同一状态后无重复。 |  |
-| A09 平台发布包 | 提交 `844bced` 的 macOS 15 arm64 与 Ubuntu 22.04 x86_64 托管 CI 均通过。下载两套 Runtime、两套各九个插件和一个 npm 包，21 个归档的 SHA-256 均一致。Linux 托管归档在断网 Debian 12（glibc 2.36）通过启动、离线重跑和外部 Source／Sink 样例。两平台的下载包均通过九个插件校验、CLI 与本地同版 Embedded 的 JSONL 插件运行。之前在 Ubuntu 24.04 上构建的托管包需要 `GLIBC_2.39`，当前发布构建使用 Ubuntu 22.04 的 glibc 2.35 基线。 [双平台 GitHub CI](https://github.com/kingiol/Bowero/actions/runs/46216725858) | 从公开 Release 安装复验暂缓。 |
+| A09 平台发布包 | 提交 `844bced` 的 macOS 15 arm64 与 Ubuntu 22.04 x86_64 托管 CI 均通过。候选包完成双平台 Runtime、官方插件、CLI、Embedded 和 SDK 验收。正式 `v0.1.0` Release 的 Runtime 与 18 个 Source 归档及 SHA-256 已从公开地址下载并校验。 |  |
 | A10 开发者试用 | 两平台发行包均包含 Quickstart 和可改写的外部插件模板。macOS 上从干净解包目录按 Quickstart 读取首条记录，将外部 Source 改为输出大写标题，两个 SQLite 目的地各收到三条记录。 | 记录三位开发者的首条数据、插件接入和七天复用结果。 |
 | A11 双 SDK | Go 和 Node.js 各自驱动真实 Standalone 与外部插件。覆盖重复启停、鉴权、取消、两个目的地中的三条记录和 SQLite 核对。另在 Go 1.23.12 与 Node.js 22 验证。 |  |
 | A12 Gmail | macOS arm64 用真实 Desktop OAuth 授权及两个标记邮件，通过候选包的 `official_gmail` 联调。内置 Source 首次导入并保存 checkpoint，停机收件后由官方插件从同一状态同步增量。切回内置 Source 后两封邮件各有一条记录，与独立插件扫描的记录一致。本地模拟继续覆盖令牌刷新、失效游标重同步和授权撤销。 | 公开安装包复验见 A17。 |
@@ -26,8 +28,15 @@
 | A14 HTTP JSON Poller | 从独立目录加载两个官方插件实例并连接本机 HTTP 服务。两个实例可分别保存相同的上游 ID 和内容，同一实例重复输入保持原行数，变更内容产生新版本。实例收到 `429` 时，控制 API 返回 `degraded` 并报告该实例的 `rate_limited`，另一个实例照常写入。请求超时仅影响对应实例，恢复后状态回到 `running`，重启后两个实例均无重复记录。 | 从公开安装包复验。 |
 | A15 PostgreSQL | 用真实 PostgreSQL 17 和专用只读账号测试五行、每页两行。注入第三行受理失败，重跑取得全部五行，后续重跑无重复。变更一行产生一个新版本，拒绝无 SELECT 权限的表。 | 从公开安装包复验。 |
 | A16 S3 兼容对象存储 | 用真实 RustFS 1.0.0 测试跨页列举、prefix 边界、中途写入失败后恢复、同对象新内容及无效凭据。仅允许列举和读取的 STS 凭据成功读取两条记录，写入测试被拒绝。用 macOS 安装包验证同一内容的两个显式对象版本均保留原始版本 ID。 | 从公开安装包复验。 |
-| A17 官方 Source 插件 | macOS arm64 和 Linux x86_64 各九个包通过版本、SHA-256、许可文件和配置校验。两平台用 CLI 与预构建 Rust Embedded 宿主分别运行独立解包的 JSONL、Webhook、HTTP JSON Poller、PostgreSQL、S3、GitHub Issues、JetStream 和 Gmail。JSONL、Webhook、GitHub Issues、JetStream 已实测双向切换，Gmail 在 macOS 上也完成双向切换。macOS 的 CLI 和 Embedded 均通过 Telegram 真实入库与双向切换。两平台的官方 Gmail 插件均写入两封真实测试邮件并保存 checkpoint。macOS 用 CLI 和 Embedded 独立复验真实 GitHub 仓库，各自完成双向切换，完整扫描的记录 ID、来源与载荷一致。JetStream 复用同一 durable consumer 切换后继续接收，五条记录与独立重放一致。 | GitHub Release 公开地址安装复验待完成。Linux CLI 和 Embedded 的 Telegram 真实联调暂缓。 |
+| A17 官方 Source 插件 | 候选包阶段已完成双平台官方插件版本、SHA-256、许可文件、配置和双形态验收。`v0.1.0` 公开 Release 复验完成，两个 Runtime 归档和 18 个 Source 归档的 SHA-256 均通过，macOS Runtime 离线运行得到三条记录，9 个 macOS Source 包配置校验通过。M1.1 的 RSS/Atom、IMAP、Discord 和 GitLab 插件属于后续增量。 | Linux CLI 和 Embedded 的 Telegram 真实联调暂缓。 |
 | A18 官方插件持久确认 | 官方 Webhook 经 SQLite 写失败和 10,000 条队列上限验证 `503` 和 `Retry-After`，容量恢复后原请求可重试。在提交前、持久受理后且响应前分别断连。连接若还能发回响应，返回 `503` 和 `Retry-After`。重发同一 `Idempotency-Key` 后，SQLite 中只有一条记录。官方 JetStream 在真实 NATS 2.11.9 的相同受理窗口断连，broker 重投后仍有三个唯一 ID。现有 v1 第三方插件回归通过。 | 在公开安装包上复验。 |
+
+## 公开 Release 复验记录
+
+| 日期 | Release | 平台 | 结果 | 证据 |
+| --- | --- | --- | --- | --- |
+| 2026-12-01 | `v0.1.0` | macOS arm64 | Runtime 校验和、版本、配置校验和离线三条记录通过。9 个官方 Source 包配置校验通过 | GitHub Release 下载复验 |
+| 2026-12-01 | `v0.1.0` | Linux x86_64 | Runtime 和 9 个官方 Source 包校验和通过 | GitHub Release 下载复验 |
 
 ## A10 试用记录
 

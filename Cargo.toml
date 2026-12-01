@@ -32,5 +32,6 @@ tokio-postgres = { version = "0.7", features = ["with-serde_json-1"] }
 tokio-postgres-rustls = { version = "0.14", features = ["ring"] }
 object_store = { version = "0.12", default-features = false, features = ["aws", "tls-webpki-roots"] }
 mailparse = "0.19"
+mysql_async = { version = "0.37", default-features = false, features = ["minimal-rust", "rustls-tls", "ring", "tls12"] }
 quick-xml = "0.38"
 tokio-rustls = "0.26"

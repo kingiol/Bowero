@@ -82,6 +82,8 @@ M1 首发必须覆盖九个来源类别，每类至少有一个可运行的 Sour
 
 `gitlab_issues` 作为后续 M1.1 官方 Source 插件通过 GitLab Issues REST API 轮询单一项目。它使用项目路径和 Issue 全局 ID 读取全部状态的 Issue，按响应分页头继续读取，内容变化时产生新版本。首版覆盖项目访问令牌、分页恢复、限流和权限错误，实时事件订阅、讨论串和合并请求单独处理。
 
+`mysql_snapshot` 作为后续 M1.1 官方 Source 插件使用只读的 MySQL Repeatable Read 快照。它按数据库、表和稳定主键分页读取行，将 MySQL 标量值转换为 JSON，按主键和行内容摘要区分记录版本。首版覆盖本地连接、远程 TLS、权限错误、重复扫描和行内容变更，CDC 与多表关联留给后续版本。
+
 内置 `jsonl` Sink 逐条追加完整记录，写入并同步成功后确认，允许重放造成同 ID 多行。启动时在独占锁下校验末尾，恢复可识别的未完成尾行。已结束但无法解析的记录视为文件损坏，暂停写入并报错。创建新输出文件后同步所在目录。内置 `sqlite` Sink 存一张 `records` 表，`id TEXT PRIMARY KEY`，同时保存 `source_instance_id`、`kind`、`data_type`、`ingested_at` 与完整 `record_json`。对同 ID 重放保持已有记录。两个 Sink 的业务输出独立于内部状态数据库。
 
 ### Gmail 同步与授权
@@ -150,6 +152,7 @@ processors: []
 | `telegram_bot` | `token`，凭据引用 | `poll_timeout_seconds`，默认 25 |
 | `github_issues` | `repository`，格式为 `owner/repo` | `token`，`poll_interval_seconds` 默认 300 |
 | `gitlab_issues` | `project`，格式为 `group/project` | `token`，`poll_interval_seconds` 默认 300 |
+| `mysql_snapshot` | `connection`、`database`、`table`、`key_column` | `page_size` 默认 128 |
 | `gmail` | `account`、`credentials_file` | `initial_sync_days` 默认 7，`poll_interval_seconds` 默认 60 |
 | `http_webhook` | `listen`、`token` | `path`，默认 `/events` |
 | `nats_jetstream` | `url`、`stream`、`consumer` | `credentials_file` |

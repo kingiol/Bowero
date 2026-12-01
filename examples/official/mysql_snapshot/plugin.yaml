@@ -1,0 +1,14 @@
+type: mysql_snapshot
+version: 0.1.0
+role: source
+protocol_version: 2
+entry: ./bowero-source-plugin
+args: [mysql_snapshot]
+finite: true
+config_fields:
+  connection: {type: string, required: true}
+  database: {type: string, required: true}
+  table: {type: string, required: true}
+  key_column: {type: string, required: true}
+  page_size: {type: integer}
+secret_fields: [connection]

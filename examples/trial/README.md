@@ -1,6 +1,6 @@
 # Bowero developer trial
 
-This trial uses one offline Pipeline and one local Standalone Runtime. Go, Node.js and Python clients run the same lifecycle against that Runtime:
+This trial uses one offline Pipeline and one local Standalone Runtime. Use the matching `bowero` binary from the [v0.1.0 GitHub Release](https://github.com/kingiol/Bowero/releases/tag/v0.1.0) or build it from the repository. Go, Node.js and Python clients run the same lifecycle against that Runtime:
 
 1. connect with a control token
 2. start the Pipeline
@@ -77,3 +77,17 @@ The expected count is `3`.
 ## Trial feedback
 
 For each developer, record the language, operating system, time to first record, whether help was needed, and the first integration issue encountered. A second run with the same state directory verifies restart behavior.
+
+
+Use this checklist for each trial participant.
+
+| Field | Value |
+| --- | --- |
+| Anonymous ID |  |
+| Language | Go / Node.js / Python |
+| Operating system and architecture |  |
+| Time to first record |  |
+| Help needed |  |
+| First integration issue |  |
+| Second run completed |  |
+| Second Pipeline or Source reused within seven days |  |

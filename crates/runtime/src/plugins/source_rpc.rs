@@ -36,6 +36,8 @@ pub(super) fn known_code(code: &str) -> &'static str {
         "invalid_jsonl" => "invalid_jsonl",
         "invalid_record" => "invalid_record",
         "nats_consumer" => "nats_consumer",
+        "mysql_access" => "mysql_access",
+        "mysql_snapshot" => "mysql_snapshot",
         "plugin_exit" => "plugin_exit",
         "plugin_protocol" => "plugin_protocol",
         "postgres_access" => "postgres_access",
