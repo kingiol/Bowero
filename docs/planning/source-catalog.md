@@ -20,7 +20,7 @@
 | HTTP 拉取 | JSON、RSS/Atom、GraphQL、分页 REST | JSON Poller、RSS/Atom 已完成，GraphQL 排入后续 | 通用 Source + 官方模板 |
 | HTTP 推送 | Webhook、签名 Webhook、事件回调 | Webhook 已完成 | 内置 |
 | 邮件 | Gmail、IMAP | Gmail、IMAP 已完成 | Gmail 内置，IMAP 官方插件 |
-| 协作与通信 | Telegram、Slack、Discord、飞书 | Telegram、Discord 已完成 | 官方插件优先 |
+| 协作与通信 | Telegram、Slack、Discord、飞书 | Telegram、Slack、Discord 已完成 | 官方插件优先 |
 | 开发协作 | GitHub Issues、GitLab Issues、Linear、Jira | GitHub、GitLab Issues 已完成 | 官方插件 |
 | 数据库 | PostgreSQL、MySQL、SQLite、DuckDB | PostgreSQL、MySQL 已完成 | 通用 Snapshot + 官方驱动 |
 | 对象存储 | S3、RustFS、MinIO、Azure Blob | S3 已完成 | 官方插件 |
@@ -39,7 +39,7 @@
 
 ### S3 Slack 或 Discord
 
-使用服务端分页 cursor。验收覆盖频道范围、权限错误、分页恢复、限流、重复消息和消息编辑。Discord 首版已进入仓库，真实 Bot 和频道联调仍需单独安排。
+使用服务端分页 cursor。验收覆盖频道范围、权限错误、分页恢复、限流、重复消息和消息编辑。Discord 和 Slack 首版已进入仓库，真实 Bot、App 和频道联调仍需单独安排。
 
 ### S4 GitLab Issues
 

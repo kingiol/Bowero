@@ -1,0 +1,12 @@
+version: 1
+id: slack-example
+sources:
+  messages:
+    type: external
+    manifest: ./plugin.yaml
+    config:
+      channel_id: C0000000000
+      token: "${secret:BOWERO_SLACK_TOKEN}"
+      poll_interval_seconds: 30
+sinks:
+  database: {type: sqlite, path: ./output/messages.db}

@@ -44,6 +44,8 @@ pub(super) fn known_code(code: &str) -> &'static str {
         "postgres_snapshot" => "postgres_snapshot",
         "redis_access" => "redis_access",
         "redis_stream" => "redis_stream",
+        "slack_access" => "slack_access",
+        "slack_response" => "slack_response",
         "rate_limited" => "rate_limited",
         "record_too_large" => "record_too_large",
         "s3_access" => "s3_access",
