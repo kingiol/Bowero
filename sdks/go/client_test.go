@@ -48,7 +48,7 @@ func TestRemoteClientUsesHTTPS(t *testing.T) {
 	if _, err := NewRemoteClient("http://127.0.0.1:7788", "service-token"); err == nil {
 		t.Fatal("remote client accepted cleartext HTTP")
 	}
-	client, err := NewRemoteClient(server.URL, "service-token")
+	client, err := Connect(server.URL, "service-token")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,6 +56,12 @@ func TestRemoteClientUsesHTTPS(t *testing.T) {
 	result, err := client.Status(context.Background())
 	if err != nil || result.PipelineID != "remote" || result.Phase != Running {
 		t.Fatalf("unexpected remote response: %+v (%v)", result, err)
+	}
+}
+
+func TestConnectRejectsNonLoopbackHTTP(t *testing.T) {
+	if _, err := Connect("http://example.org", "token"); err == nil {
+		t.Fatal("Connect accepted non-loopback cleartext HTTP")
 	}
 }
 
@@ -105,7 +111,7 @@ func TestStandaloneWithExternalPlugins(t *testing.T) {
 			<-done
 		}
 	})
-	client, err := NewClient("http://"+addr, token)
+	client, err := Connect("http://"+addr, token)
 	if err != nil {
 		t.Fatal(err)
 	}

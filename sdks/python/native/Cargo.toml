@@ -1,0 +1,18 @@
+[package]
+name = "bowero-python-embedded"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+name = "_bowero_embedded"
+crate-type = ["cdylib"]
+test = false
+
+[dependencies]
+bowero-embedded = { path = "../../../crates/embedded" }
+bowero-runtime = { path = "../../../crates/runtime" }
+pyo3 = { version = "0.29", features = ["abi3-py310"] }
+serde_json.workspace = true

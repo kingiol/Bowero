@@ -35,7 +35,7 @@ Embedded 由应用负责生命周期，通过 Rust SDK 加载、启停和获取�
 
 启停请求不携带配置。重复同方向请求在进行中返回 202 并复用当前操作。SDK 将 200 与 202 视为成功，并通过状态接口查询最终结果。各 `/v1/` 请求使用 `Authorization: Bearer`，服务端凭据从 `BOWERO_CONTROL_TOKEN` 读取。缺少服务端凭据时 `serve` 拒绝启动。API 错误 JSON 由 `code` 与脱敏的 `message` 组成，至少包括 `unauthorized`（401）和 `lifecycle_conflict`（409）。控制凭据不会默认传入子进程。
 
-Go SDK 提供 `Status(ctx)`、`Start(ctx)`、`Stop(ctx)`。Node.js SDK 提供 `status(options)`、`start(options)`、`stop(options)`，支持 `AbortSignal`。[Python SDK](../../sdks/python/README.md) 提供同步的 `status()`、`start()`、`stop()` 和 `records()`，通过客户端的 `timeout` 设置网络套接字超时。三个 SDK 使用同一套 HTTP API。请求已被 Host 受理时，即使客户端超时，已开始的状态迁移也会继续，调用者可以重新查询状态。
+Python 和 Node.js 用 `Client.connect()` 创建控制客户端，Go 使用 `bowero.Connect`。Go SDK 提供 `Status(ctx)`、`Start(ctx)`、`Stop(ctx)`。Node.js SDK 提供 `status(options)`、`start(options)`、`stop(options)`，支持 `AbortSignal`。[Python SDK](../../sdks/python/README.md) 提供同步的 `status()`、`start()`、`stop()` 和 `records()`，通过客户端的 `timeout` 设置网络套接字超时。三个 SDK 使用同一套 HTTP API。请求已被 Host 受理时，即使客户端超时，已开始的状态迁移也会继续，调用者可以重新查询状态。
 
 桌面宿主可传入 `--listen 127.0.0.1:0 --no-start --supervised`。监听就绪后，`stdout` 输出一行 `{"event":"ready","address":"127.0.0.1:PORT"}`。宿主关闭子进程 stdin 后，Runtime 停止接收控制请求并执行优雅停机。
 

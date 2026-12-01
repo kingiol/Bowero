@@ -1,4 +1,4 @@
-// Package bowero controls a local or remotely hosted Bowero Standalone runtime.
+// Package bowero opens in-process Pipelines and connects to Standalone runtimes.
 package bowero
 
 import (
@@ -85,6 +85,15 @@ type Client struct {
 	endpoint string
 	token    string
 	http     *http.Client
+}
+
+// Connect creates a client for a loopback HTTP endpoint or an HTTPS gateway.
+func Connect(endpoint, token string) (*Client, error) {
+	u, err := url.Parse(endpoint)
+	if err == nil && u.Scheme == "https" {
+		return NewRemoteClient(endpoint, token)
+	}
+	return NewClient(endpoint, token)
 }
 
 // NewClient creates a client for a numeric loopback HTTP endpoint.

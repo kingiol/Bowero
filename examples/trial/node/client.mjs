@@ -2,7 +2,7 @@ import { Client } from "@bowero/sdk";
 
 const endpoint = process.env.BOWERO_ENDPOINT ?? "http://127.0.0.1:7788";
 const token = process.env.BOWERO_CONTROL_TOKEN;
-const client = new Client(endpoint, token);
+const client = Client.connect(endpoint, token);
 
 await client.start();
 

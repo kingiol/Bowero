@@ -1,3 +1,5 @@
+import type { EmbeddedRuntime } from "./embedded.js";
+
 export type Phase = "stopped" | "starting" | "running" | "degraded" | "stopping" | "failed";
 
 export interface SourceStatus {
@@ -52,6 +54,10 @@ export declare class APIError extends Error {
 }
 
 export declare class Client {
+  /** Create a client for a loopback HTTP endpoint or an HTTPS gateway. */
+  static connect(endpoint: string, token: string): Client;
+  /** Load a Pipeline in this process. Call start() to run it. */
+  static open(options: { config: string; stateDir: string; recordsSink?: string }): Promise<EmbeddedRuntime>;
   constructor(endpoint: string, token: string, connection?: { mode?: "local" | "remote" });
   status(options?: RequestOptions): Promise<Status>;
   start(options?: RequestOptions): Promise<void>;

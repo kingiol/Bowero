@@ -1,11 +1,14 @@
-"""Control a local Bowero Runtime or a self-hosted HTTPS gateway."""
+"""Open an in-process Pipeline or connect to a Standalone Runtime."""
 
 import ipaddress
 import json
 import math
 from http.client import HTTPConnection, HTTPSConnection
+from os import PathLike
 from typing import Any
 from urllib.parse import urlencode, urlsplit
+
+from .embedded import EmbeddedRuntime
 
 __all__ = ["APIError", "Client"]
 
@@ -22,7 +25,23 @@ class APIError(Exception):
 
 
 class Client:
-    """Synchronous client for the Standalone Runtime control API."""
+    """Open a Pipeline in-process or connect to a Bowero service."""
+
+    @classmethod
+    def connect(cls, endpoint: str, token: str, *, timeout: float = 10.0) -> "Client":
+        """Connect to a loopback HTTP endpoint or an HTTPS gateway."""
+        mode = "remote" if urlsplit(endpoint).scheme == "https" else "local"
+        return cls(endpoint, token, mode=mode, timeout=timeout)
+
+    @staticmethod
+    def open(
+        *,
+        config: str | PathLike[str],
+        state_dir: str | PathLike[str],
+        records_sink: str | None = None,
+    ) -> EmbeddedRuntime:
+        """Load a Pipeline in this Python process. Call start() to run it."""
+        return EmbeddedRuntime(config, state_dir, records_sink=records_sink)
 
     def __init__(
         self, endpoint: str, token: str, *, mode: str = "local", timeout: float = 10.0

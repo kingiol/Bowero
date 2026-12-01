@@ -30,6 +30,12 @@ class ClientTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             Client("http://127.0.0.1", "token", mode="remote")
 
+    def test_connect_accepts_loopback_http_and_https(self):
+        self.assertIsInstance(Client.connect("http://127.0.0.1", "token"), Client)
+        self.assertIsInstance(Client.connect("https://example.org", "token"), Client)
+        with self.assertRaises(ValueError):
+            Client.connect("http://example.org", "token")
+
     def test_encodes_pagination_and_does_not_follow_redirects(self):
         requests = []
 
@@ -92,7 +98,7 @@ class ClientTests(unittest.TestCase):
                     self.assertEqual(ready["event"], "ready")
                     endpoint = "http://" + ready["address"]
 
-                    client = Client(endpoint, token, timeout=2)
+                    client = Client.connect(endpoint, token, timeout=2)
                     self.assertEqual(client.status()["pipeline_id"], "activity")
                     self.assertEqual(client.status()["phase"], "stopped")
                     with self.assertRaises(APIError) as error:

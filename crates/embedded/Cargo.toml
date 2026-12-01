@@ -1,0 +1,17 @@
+[package]
+name = "bowero-embedded"
+description = "Runtime lifecycle for Bowero native SDK bindings"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[lib]
+crate-type = ["rlib", "staticlib"]
+
+[dependencies]
+bowero-runtime = { path = "../runtime" }
+serde_json.workspace = true
+tokio.workspace = true

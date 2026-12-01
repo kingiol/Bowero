@@ -1,4 +1,5 @@
 import { isIP } from "node:net";
+import { EmbeddedRuntime } from "./embedded.js";
 
 export class APIError extends Error {
   constructor(status, code, message) {
@@ -12,6 +13,15 @@ export class APIError extends Error {
 export class Client {
   #endpoint;
   #token;
+
+  static connect(endpoint, token) {
+    const mode = new URL(endpoint).protocol === "https:" ? "remote" : "local";
+    return new this(endpoint, token, { mode });
+  }
+
+  static open({ config, stateDir, recordsSink }) {
+    return EmbeddedRuntime.open(config, stateDir, { recordsSink });
+  }
 
   constructor(endpoint, token, { mode = "local" } = {}) {
     const url = new URL(endpoint);

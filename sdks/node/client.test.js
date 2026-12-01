@@ -21,6 +21,12 @@ test("requires an explicit HTTPS origin in remote mode", () => {
   assert.throws(() => new Client("https://example.org/path", "token", remote), TypeError);
 });
 
+test("connect accepts loopback HTTP and HTTPS origins", () => {
+  assert.ok(Client.connect("http://127.0.0.1:1234", "token") instanceof Client);
+  assert.ok(Client.connect("https://example.org", "token") instanceof Client);
+  assert.throws(() => Client.connect("http://example.org", "token"), TypeError);
+});
+
 test("controls the standalone runtime and runs external plugins", {
   skip: !process.env.BOWERO_BIN, timeout: 20_000,
 }, async (t) => {
@@ -51,7 +57,7 @@ test("controls the standalone runtime and runs external plugins", {
     try { await exited; } finally { clearTimeout(stopTimer); rmSync(dir, { recursive: true, force: true }); }
   });
 
-  const client = new Client("http://" + endpoint, token);
+  const client = Client.connect("http://" + endpoint, token);
   async function waitFor(predicate) {
     const deadline = Date.now() + 5_000;
     while (Date.now() < deadline) {

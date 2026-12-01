@@ -1,0 +1,22 @@
+[package]
+name = "bowero-node-embedded"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+test = false
+
+[dependencies]
+bowero-embedded = { path = "../../../crates/embedded" }
+bowero-runtime = { path = "../../../crates/runtime" }
+napi = { version = "3", default-features = false, features = ["napi6", "tokio_rt"] }
+napi-derive = "3"
+serde_json.workspace = true
+tokio.workspace = true
+
+[build-dependencies]
+napi-build = "2"

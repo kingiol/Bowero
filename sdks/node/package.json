@@ -1,20 +1,34 @@
 {
   "name": "@bowero/sdk",
   "version": "0.1.0",
-  "description": "Node.js client for the Bowero Standalone runtime",
+  "description": "Node.js SDK for embedded and standalone Bowero runtimes",
   "type": "module",
   "exports": {
     ".": {
       "types": "./index.d.ts",
       "import": "./index.js"
+    },
+    "./embedded": {
+      "types": "./embedded.d.ts",
+      "import": "./embedded.js"
     }
   },
-  "files": ["index.js", "index.d.ts", "LICENSE"],
+  "files": [
+    "index.js",
+    "index.d.ts",
+    "embedded.js",
+    "embedded.d.ts",
+    "LICENSE"
+  ],
   "license": "MIT",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/kingiol/Bowero.git",
     "directory": "sdks/node"
+  },
+  "optionalDependencies": {
+    "@bowero/embedded-darwin-arm64": "0.1.0",
+    "@bowero/embedded-linux-x64": "0.1.0"
   },
   "engines": { "node": ">=22" },
   "publishConfig": { "access": "public" },

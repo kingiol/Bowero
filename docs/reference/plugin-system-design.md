@@ -77,7 +77,7 @@ Go 和 Node.js 的控制 SDK 负责操作 Runtime。编写插件以协议、模�
 
 服务端入口部署在同机 Runtime 前。它终止 HTTPS，验证调用方身份和权限，只转发允许的操作。Runtime 仍通过回环地址提供控制接口，控制令牌由服务端入口持有。服务端首个版本针对管理员预先部署的一条 Pipeline，把状态查看、启停操作和数据读取作为独立授权。控制操作沿用现有启停与状态语义，收到 `202` 后查询最终状态。Go、Node.js 和 App 使用显式的远程连接入口。本机 SDK 构造方法保留当前回环约束。需要从互联网接收 Webhook 时，通过单独的输入地址、鉴权与限流接入。 [现有 Standalone 控制接口](runtime-spec.md#standalone-控制-api-与-sdk)
 
-[自托管网关示例](../../examples/server/) 提供状态令牌、操作令牌和可选的记录读取令牌。Go 使用 `NewRemoteClient`，Node.js 使用 `{ mode: "remote" }`，两者都要求 HTTPS 源地址。
+[自托管网关示例](../../examples/server/) 提供状态令牌、操作令牌和可选的记录读取令牌。Go 使用 `bowero.Connect`，Node.js 和 Python 使用 `Client.connect()`。远程服务地址使用 HTTPS。
 
 记录读取使用显式选中的 SQLite Sink。通过 `bowero serve --records-sink NAME` 开启 `GET /v1/records`，由限制范围的令牌授权。SQLite Sink 在同一事务中保存记录和读取序列。客户端持久保存一页记录及 `next_cursor` 后再请求下一页，重放按记录 ID 幂等处理。游标失效时返回 `410 record_cursor_expired`，客户端从授权数据范围重新建立视图。Runtime 的内部交付库可以释放已交付的载荷，历史读取以查询存储的保留期为准。 [自托管网关示例](../../examples/server/README.md#read-records) · [持久受理与交付](runtime-spec.md#持久受理与交付) · [查询与订阅里程碑](../planning/roadmap.md)
 

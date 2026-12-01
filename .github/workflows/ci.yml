@@ -29,6 +29,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
       - name: Install Rust toolchain
         run: |
           rustup toolchain install 1.89.0 --profile minimal --component clippy --component rustfmt
@@ -90,6 +93,13 @@ jobs:
             "$smoke/$bundle/bowero" target/release/examples/embedded \
             target/release/bowero-source-plugin \
             --go-template "$smoke/$bundle/examples/plugins/go_source"
+      - name: Install LLVM archive tools on macOS
+        if: runner.os == 'macOS'
+        run: brew list llvm >/dev/null 2>&1 || brew install llvm
+      - name: Build and verify single-entry SDK packages
+        env:
+          BOWERO_CARGO_PROFILE: release
+        run: scripts/verify-embedded-sdks.sh dist/sdk-native
       - uses: actions/upload-artifact@v7
         with:
           name: bowero-${{ matrix.target }}

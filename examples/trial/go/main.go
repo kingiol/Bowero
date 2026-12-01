@@ -13,7 +13,7 @@ import (
 func main() {
 	endpoint := valueOrDefault("BOWERO_ENDPOINT", "http://127.0.0.1:7788")
 	token := os.Getenv("BOWERO_CONTROL_TOKEN")
-	client, err := bowero.NewClient(endpoint, token)
+	client, err := bowero.Connect(endpoint, token)
 	if err != nil {
 		log.Fatal(err)
 	}

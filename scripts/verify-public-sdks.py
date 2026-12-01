@@ -37,7 +37,7 @@ import (
 func main() {
     ctx, cancel := context.WithTimeout(context.Background(), 8*time.Second)
     defer cancel()
-    client, err := bowero.NewClient(os.Getenv("BOWERO_ENDPOINT"), os.Getenv("BOWERO_CONTROL_TOKEN"))
+    client, err := bowero.Connect(os.Getenv("BOWERO_ENDPOINT"), os.Getenv("BOWERO_CONTROL_TOKEN"))
     if err != nil { log.Fatal(err) }
     if err := client.Start(ctx); err != nil { log.Fatal(err) }
     for ctx.Err() == nil {
@@ -56,7 +56,7 @@ func main() {
 NODE_CONSUMER = """import { setTimeout as delay } from "node:timers/promises";
 
 const { Client } = await import(process.argv[2]);
-const client = new Client(process.env.BOWERO_ENDPOINT, process.env.BOWERO_CONTROL_TOKEN);
+const client = Client.connect(process.env.BOWERO_ENDPOINT, process.env.BOWERO_CONTROL_TOKEN);
 await client.start();
 const deadline = Date.now() + 8000;
 while (Date.now() < deadline) {

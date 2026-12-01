@@ -5,7 +5,7 @@ from bowero import Client
 
 
 endpoint = os.environ.get("BOWERO_ENDPOINT", "http://127.0.0.1:7788")
-client = Client(endpoint, os.environ["BOWERO_CONTROL_TOKEN"])
+client = Client.connect(endpoint, os.environ["BOWERO_CONTROL_TOKEN"])
 client.start()
 
 deadline = time.monotonic() + 20
