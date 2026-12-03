@@ -25,6 +25,8 @@ pub(super) fn known_code(code: &str) -> &'static str {
         "gmail_account_mismatch" => "gmail_account_mismatch",
         "gmail_auth_required" => "gmail_auth_required",
         "gmail_resync_required" => "gmail_resync_required",
+        "google_calendar_auth_required" => "google_calendar_auth_required",
+        "google_calendar_resync_required" => "google_calendar_resync_required",
         "http_json_response" => "http_json_response",
         "imap_access" => "imap_access",
         "imap_auth" => "imap_auth",

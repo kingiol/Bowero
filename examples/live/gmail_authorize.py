@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Authorize the Gmail Source using a Google Desktop OAuth Client JSON file."""
+"""Authorize a Google Source using a Google Desktop OAuth Client JSON file."""
 
 import argparse
 import base64
@@ -18,7 +18,11 @@ from urllib.request import Request, urlopen
 import webbrowser
 
 
-def authorize(client, account):
+def authorize(client, account, service="gmail"):
+    scope = {
+        "gmail": "https://www.googleapis.com/auth/gmail.readonly",
+        "calendar": "https://www.googleapis.com/auth/calendar.events.readonly",
+    }[service]
     state = secrets.token_urlsafe(32)
     verifier = secrets.token_urlsafe(48)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).decode().rstrip("=")
@@ -45,7 +49,7 @@ def authorize(client, account):
         redirect = f"http://127.0.0.1:{server.server_port}/oauth/callback"
         query = urlencode({
             "client_id": client["client_id"], "redirect_uri": redirect,
-            "response_type": "code", "scope": "https://www.googleapis.com/auth/gmail.readonly",
+            "response_type": "code", "scope": scope,
             "access_type": "offline", "prompt": "consent", "state": state,
             "code_challenge": challenge, "code_challenge_method": "S256", "login_hint": account,
         })
@@ -66,14 +70,15 @@ def authorize(client, account):
     }).encode())
     with urlopen(request, timeout=20) as response:
         tokens = json.load(response)
-    profile = Request(
-        "https://gmail.googleapis.com/gmail/v1/users/me/profile",
-        headers={"Authorization": "Bearer " + tokens["access_token"]},
-    )
-    with urlopen(profile, timeout=20) as response:
-        actual_account = json.load(response)["emailAddress"]
-    if actual_account.casefold() != account.casefold():
-        raise ValueError("The authorized mailbox differs from the requested account")
+    if service == "gmail":
+        profile = Request(
+            "https://gmail.googleapis.com/gmail/v1/users/me/profile",
+            headers={"Authorization": "Bearer " + tokens["access_token"]},
+        )
+        with urlopen(profile, timeout=20) as response:
+            actual_account = json.load(response)["emailAddress"]
+        if actual_account.casefold() != account.casefold():
+            raise ValueError("The authorized mailbox differs from the requested account")
     return {
         "client_id": client["client_id"],
         "client_secret": client["client_secret"],
@@ -86,10 +91,11 @@ def main():
     parser.add_argument("desktop_client", type=Path)
     parser.add_argument("account")
     parser.add_argument("credentials_file", type=Path)
+    parser.add_argument("--service", choices=("gmail", "calendar"), default="gmail")
     args = parser.parse_args()
     try:
         client = json.loads(args.desktop_client.read_text())["installed"]
-        credentials = authorize(client, args.account)
+        credentials = authorize(client, args.account, args.service)
         args.credentials_file.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(mode="w", dir=args.credentials_file.parent, delete=False) as output:
             json.dump(credentials, output)
@@ -100,9 +106,9 @@ def main():
         finally:
             Path(output.name).unlink(missing_ok=True)
     except (ValueError, KeyError, OSError, URLError):
-        print("Gmail authorization failed. Verify the Desktop OAuth Client, test user, and consent.", file=sys.stderr)
+        print("Google authorization failed. Verify the Desktop OAuth Client, test user, and consent.", file=sys.stderr)
         return 1
-    print("Saved local Gmail credentials with owner-only access.")
+    print("Saved local Google credentials with owner-only access.")
     return 0
 
 

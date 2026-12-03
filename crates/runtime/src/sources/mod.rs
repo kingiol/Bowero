@@ -2,6 +2,8 @@ mod discord;
 mod github;
 mod gitlab;
 mod gmail;
+mod google_calendar;
+mod google_oauth;
 mod http;
 mod http_json;
 mod imap;
@@ -47,6 +49,7 @@ pub(crate) fn official_source(
     registry.register_source("mysql_snapshot", mysql::create)?;
     registry.register_source("redis_streams", redis::create)?;
     registry.register_source("slack_messages", slack::create)?;
+    registry.register_source("google_calendar", google_calendar::create)?;
     registry.register_source("postgres_snapshot", postgres::create)?;
     registry.register_source("rss_atom", rss::create)?;
     registry.register_source("s3_jsonl", s3::create)?;

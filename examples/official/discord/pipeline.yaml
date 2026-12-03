@@ -8,5 +8,6 @@ sources:
       channel_id: "000000000000000000"
       token: "${secret:BOWERO_DISCORD_BOT_TOKEN}"
       poll_interval_seconds: 30
+      edit_lookback_messages: 100
 sinks:
   database: {type: sqlite, path: ./output/discord.db}

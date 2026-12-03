@@ -42,6 +42,7 @@ jobs:
           cargo clippy --locked --workspace --all-targets -- -D warnings
           cargo test --locked --workspace
           cargo build --locked -p bowero
+          node --test examples/live/feishu/relay.test.mjs
       - name: Verify SDKs against the same runtime
         run: |
           export BOWERO_BIN="$PWD/target/debug/bowero"

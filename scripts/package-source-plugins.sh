@@ -27,6 +27,8 @@ for fixture in examples/official/*; do
     cp examples/offline/input.jsonl "$bundle/"
   elif [ "$source" = gmail ]; then
     cp examples/live/gmail_authorize.py "$bundle/"
+  elif [ "$source" = google_calendar ]; then
+    cp examples/live/gmail_authorize.py "$bundle/google_authorize.py"
   fi
   COPYFILE_DISABLE=1 tar --no-xattrs -C "$staging" -czf "$output_dir/$name.tar.gz" "$name"
   (cd "$output_dir" && shasum -a 256 "$name.tar.gz" > "$name.tar.gz.sha256")

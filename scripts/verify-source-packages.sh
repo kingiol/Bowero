@@ -10,7 +10,7 @@ smoke="$(mktemp -d)"
 trap 'rm -rf -- "$smoke"' EXIT
 
 packages=("$directory/"bowero-source-*"-$suffix.tar.gz")
-test "${#packages[@]}" -eq 16
+test "${#packages[@]}" -eq 17
 
 extract_verified() {
   local archive="$(basename "$1")"
@@ -46,6 +46,9 @@ for archive in "${packages[@]}"; do
   test "$("$plugin/bowero-source-plugin" --version | awk '{ print $2 }')" = "$version"
   if [ "$plugin" = "$smoke/bowero-source-gmail-$suffix" ]; then
     (umask 077; printf '%s\n' '{"client_id":"fixture","client_secret":"fixture","refresh_token":"fixture"}' > "$plugin/gmail.credentials.json")
+  elif [ "$plugin" = "$smoke/bowero-source-google-calendar-$suffix" ]; then
+    test -s "$plugin/google_authorize.py"
+    (umask 077; printf '%s\n' '{"client_id":"fixture","client_secret":"fixture","refresh_token":"fixture"}' > "$plugin/calendar.credentials.json")
   fi
   "$runtime" validate "$plugin/pipeline.yaml"
 done

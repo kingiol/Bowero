@@ -1,0 +1,11 @@
+type: google_calendar
+version: 0.1.0
+role: source
+protocol_version: 2
+entry: ./bowero-source-plugin
+args: [google_calendar]
+config_fields:
+  calendar_id: {type: string, required: true}
+  credentials_file: {type: string, required: true}
+  poll_interval_seconds: {type: integer}
+input_path_fields: [credentials_file]

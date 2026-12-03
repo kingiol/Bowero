@@ -1,0 +1,12 @@
+version: 1
+id: google_calendar_example
+sources:
+  calendar:
+    type: external
+    manifest: ./plugin.yaml
+    config:
+      calendar_id: primary
+      credentials_file: ./calendar.credentials.json
+      poll_interval_seconds: 60
+sinks:
+  database: {type: sqlite, path: ./output/calendar.db}

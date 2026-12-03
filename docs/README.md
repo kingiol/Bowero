@@ -6,6 +6,7 @@
 
 | 我想…… | 文档 |
 | --- | --- |
+| 配置并验收 Source | [Source 接入与待验证清单](guides/source-onboarding.md) |
 | 接入自己的数据 | [真实来源示例](../examples/live/README.md) · [官方 Source 示例](../examples/official/) |
 | 把运行时嵌入 Rust 应用 | [Rust 嵌入指南](guides/embed-in-rust.md) |
 | 用客户端控制独立运行的 Runtime | [Python SDK](../sdks/python/README.md) · [Go SDK](../sdks/go/README.md) · [Node.js SDK](../sdks/node/README.md) |

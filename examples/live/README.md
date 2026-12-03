@@ -1,12 +1,14 @@
 # Real source examples
 
-Run each example with its own local state directory. Resolved relative paths are relative to the Pipeline YAML.
+Run each example with its own local state directory. Resolved relative paths are relative to the Pipeline YAML. [Source 接入与待验证清单](../../docs/guides/source-onboarding.md)
 
 | Example | Setup |
 | --- | --- |
 | `telegram.yaml` | Create a dedicated long-polling bot and save its token locally. [Telegram Bot setup](../official/telegram_bot/README.md) |
 | `github.yaml` | Replace `owner/repo` with a public repository with issues. Optionally configure a token through `${secret:BOWERO_GITHUB_TOKEN}`. |
 | `gmail.yaml` | Follow the local consent workflow below. |
+| Google Calendar | [Authorize and run the official Source Plugin](../official/google_calendar/README.md). |
+| `feishu/pipeline.yaml` | [Forward encrypted events from one authorized Feishu group](feishu/README.md). |
 | `webhook.yaml` | Set `BOWERO_WEBHOOK_TOKEN`, then POST JSON to `http://127.0.0.1:7799/events` with a Bearer token and an `Idempotency-Key`. |
 | `jetstream.yaml` | Start a JetStream-enabled broker, create stream `BOWERO`, create durable pull consumer `BOWERO_WORKER` with explicit ACK, then publish test messages to a subject in the stream. |
 | `personal-activity.yaml` | Run local JSONL, Gmail, GitHub Issues, Telegram Bot and HTTP Webhook in the same Pipeline. |

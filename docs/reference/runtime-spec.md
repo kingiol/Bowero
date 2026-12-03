@@ -78,7 +78,7 @@ M1 首发必须覆盖九个来源类别，每类至少有一个可运行的 Sour
 
 `imap` 作为第二个 M1.1 官方 Source 插件使用 IMAPS 只读同步邮箱。它以 UID 和 UIDVALIDITY 保存进度，优先使用 `Message-ID` 作为邮件身份，复用 `communication.email.v1`。首版只覆盖密码认证、单一 mailbox、邮件头和解码后的文本正文。OAuth、附件下载、IDLE 推送和多 mailbox 订阅留给后续版本。
 
-`discord` 作为第三个 M1.1 官方 Source 插件通过 Discord Bot API 轮询单一频道。它按消息 ID 保存 cursor，按消息内容摘要区分编辑版本，产出 `discord.message.v1` 事件。首版只覆盖 Bot Token、单频道读取、100 条分页和限流退避，线程聚合、搜索和实时 Gateway 订阅留给后续版本。
+`discord` 作为 M1.1 官方 Source 插件通过 Discord Bot API 轮询单一频道。它按消息 ID 保存 cursor，按消息内容摘要区分编辑版本，产出 `discord.message.v1` 事件。设置 `edit_lookback_messages` 为 `1` 到 `100` 可额外重读频道最近的消息，补采其中已观察到的编辑版本。重读沿用记录身份和持久去重，也允许重启后补查窗口内仍可见的编辑。新消息仍由增量请求推进 cursor。该窗口无法覆盖更早的编辑、两次轮询之间的所有版本或删除事件。 [Discord Message API](https://docs.discord.com/developers/resources/message#get-channel-messages)
 
 `gitlab_issues` 作为后续 M1.1 官方 Source 插件通过 GitLab Issues REST API 轮询单一项目。它使用项目路径和 Issue 全局 ID 读取全部状态的 Issue，按响应分页头继续读取，内容变化时产生新版本。首版覆盖项目访问令牌、分页恢复、限流和权限错误，实时事件订阅、讨论串和合并请求单独处理。
 
@@ -86,7 +86,12 @@ M1 首发必须覆盖九个来源类别，每类至少有一个可运行的 Sour
 
 `redis_streams` 作为后续 M1.1 官方 Source 插件使用 Redis consumer group 读取单一 Stream。它先读取当前 consumer 的 pending entries，再读取新 entry，只有 Runtime 持久受理后才发送 ACK，重投通过稳定 Stream entry ID 去重。首版覆盖 group 创建、消费位置、ACK 和中断恢复，跨消费者 pending claim 留给后续版本。
 
-`slack_messages` 作为后续 M1.1 官方 Source 插件通过 Slack `conversations.history` 读取单一频道。它使用服务端 cursor 追赶分页，并保存最新消息时间作为下一轮增量边界，按消息时间戳和内容摘要区分编辑版本。首版覆盖 Bot Token、频道权限、限流和分页恢复，线程聚合与实时 Events API 订阅留给后续版本。
+`slack_messages` 作为 M1.1 官方 Source 插件通过 Slack `conversations.history` 读取单一频道。扫描期间保持增量下界固定，每页记录均持久受理后保存下一页游标。读完末页才把本轮看到的最大消息时间提交为下一轮下界。游标失效后从本轮原下界重读，按消息时间戳和内容摘要对重放去重。升级时，旧格式的在途扫描从可见历史重读，已完成的 checkpoint 沿用原下界。增量轮询不会重新发现下界之前的编辑或删除，线程回复和实时事件需要单独读取。 [Slack 频道历史](https://docs.slack.dev/reference/methods/conversations.history/) · [Slack 分页](https://docs.slack.dev/apis/web-api/pagination/)
+
+`google_calendar` 官方 Source 插件按账号授权读取单个日历。首次扫描分页读取可见事件，后续使用 `syncToken` 读取变更。末页全部持久受理后提交 `nextSyncToken`，游标失效时重读可见历史。结果保留重复规则和例外，取消项作为变更记录写入。重读范围取决于上游可见数据，历史中已不可见的取消项无法恢复。 [接入示例](../../examples/official/google_calendar/) · [Google Calendar 同步](https://developers.google.com/workspace/calendar/api/guides/sync)
+
+飞书群消息示例使用单群加密事件转发和现有 `http_webhook` Source。入口验证签名并解密，用事件 ID 去重，收到 Runtime 的 `202` 后再确认飞书事件。 [飞书示例](../../examples/live/feishu/)
+
 
 内置 `jsonl` Sink 逐条追加完整记录，写入并同步成功后确认，允许重放造成同 ID 多行。启动时在独占锁下校验末尾，恢复可识别的未完成尾行。已结束但无法解析的记录视为文件损坏，暂停写入并报错。创建新输出文件后同步所在目录。内置 `sqlite` Sink 存一张 `records` 表，`id TEXT PRIMARY KEY`，同时保存 `source_instance_id`、`kind`、`data_type`、`ingested_at` 与完整 `record_json`。对同 ID 重放保持已有记录。两个 Sink 的业务输出独立于内部状态数据库。
 
@@ -158,7 +163,9 @@ processors: []
 | `gitlab_issues` | `project`，格式为 `group/project` | `token`，`poll_interval_seconds` 默认 300 |
 | `mysql_snapshot` | `connection`、`database`、`table`、`key_column` | `page_size` 默认 128 |
 | `redis_streams` | `url`、`stream`、`group`、`consumer` | `count` 默认 100，`block_ms` 默认 5000 |
+| `google_calendar` | `calendar_id`、`credentials_file` | `poll_interval_seconds` 默认 60 |
 | `slack_messages` | `channel_id`、`token` | `poll_interval_seconds` 默认 30 |
+| `discord` | `channel_id`、`token` | `poll_interval_seconds` 默认 30，`edit_lookback_messages` 默认 0 |
 | `gmail` | `account`、`credentials_file` | `initial_sync_days` 默认 7，`poll_interval_seconds` 默认 60 |
 | `http_webhook` | `listen`、`token` | `path`，默认 `/events` |
 | `nats_jetstream` | `url`、`stream`、`consumer` | `credentials_file` |

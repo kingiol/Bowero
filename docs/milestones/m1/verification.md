@@ -2,6 +2,8 @@
 
 目标发布版为 `0.1.0`。九种官方 Source 已进入本地候选。下表记录已取得的证据和各项尚待完成的发布验收。完整通过条件见 [M1 实施与验收](execution.md)。
 
+各 Source 的操作步骤及后续真实服务验收见 [Source 接入与待验证清单](../../guides/source-onboarding.md)。
+
 2026-11-29，M1 `0.1.0` 候选版通过工程验收。2026-12-01，GitHub Release 公开安装复验完成。当前发布范围为 GitHub Release 的 Runtime 与九种官方 Source 安装包。Linux Telegram 真实联调和开发者试用仍作为后续事项。Go Module、npm Registry 和 Python 包的公开发布暂缓。 [M1 签收条件](execution.md#m1-签收条件) · [公开 Release](https://github.com/kingiol/Bowero/releases/tag/v0.1.0)
 
 公开 Release 复验使用 GitHub Release `v0.1.0` 的 20 个 Runtime 与 Source 归档及对应 SHA-256 文件。macOS arm64 和 Linux x86_64 归档的校验和全部通过。macOS Runtime 从公开归档执行 `--version`、`validate` 和离线 `run --once`，SQLite 中得到三条记录。9 个 macOS 官方 Source 包解包后，使用脱敏 fixture 凭据完成配置校验，全部通过。M1.1 的 RSS/Atom、IMAP、Discord 和 GitLab 增量未上传到 `v0.1.0` Release。

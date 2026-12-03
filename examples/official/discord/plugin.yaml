@@ -8,4 +8,5 @@ config_fields:
   channel_id: {type: string, required: true}
   token: {type: string, required: true}
   poll_interval_seconds: {type: integer}
+  edit_lookback_messages: {type: integer}
 secret_fields: [token]

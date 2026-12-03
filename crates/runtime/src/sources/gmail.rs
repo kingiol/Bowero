@@ -1,4 +1,7 @@
-use super::http;
+use super::{
+    google_oauth::{Credentials, GoogleOAuth},
+    http,
+};
 use crate::{ComponentConfig, Error, InputRecord, Kind, Result, Source, SourceContext, SourceExit};
 use async_trait::async_trait;
 use base64::{
@@ -11,10 +14,8 @@ use serde::Deserialize;
 use serde_json::{Value, json};
 use std::{
     collections::{BTreeMap, BTreeSet},
-    fs,
-    os::unix::fs::PermissionsExt,
     path::PathBuf,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 #[derive(Deserialize)]
@@ -35,28 +36,14 @@ fn poll_interval() -> u64 {
     60
 }
 
-#[derive(Deserialize)]
-struct Credentials {
-    client_id: String,
-    client_secret: String,
-    refresh_token: String,
-}
-
 struct Gmail {
     account: String,
-    credentials: Credentials,
+    oauth: GoogleOAuth,
     credentials_path: PathBuf,
     initial_days: u32,
     interval: Duration,
     client: Client,
     api_root: String,
-    token_url: String,
-    token: Option<Token>,
-}
-
-struct Token {
-    value: String,
-    expires: Instant,
 }
 
 pub(super) fn create(config: &ComponentConfig) -> Result<Box<dyn Source>> {
@@ -75,39 +62,15 @@ pub(super) fn create(config: &ComponentConfig) -> Result<Box<dyn Source>> {
         ));
     }
     let path = config.path(options.credentials_file)?;
-    let metadata =
-        fs::metadata(&path).map_err(|_| Error::config("Cannot read Gmail credentials file"))?;
-    if !metadata.is_file()
-        || metadata.permissions().mode() & 0o077 != 0
-        || metadata.len() > 64 * 1024
-    {
-        return Err(Error::config(
-            "Gmail credentials require a private regular file",
-        ));
-    }
-    let bytes = fs::read(&path).map_err(|_| Error::config("Cannot read Gmail credentials file"))?;
-    let credentials: Credentials = serde_json::from_slice(&bytes)
-        .map_err(|_| Error::config("Invalid Gmail credentials file"))?;
-    if [
-        &credentials.client_id,
-        &credentials.client_secret,
-        &credentials.refresh_token,
-    ]
-    .into_iter()
-    .any(|field| field.trim().is_empty())
-    {
-        return Err(Error::config("Missing Gmail credential fields"));
-    }
+    let credentials = Credentials::read(&path)?;
     Ok(Box::new(Gmail {
         account,
-        credentials,
+        oauth: GoogleOAuth::new(credentials, "gmail_auth_required"),
         credentials_path: path,
         initial_days: options.initial_sync_days,
         interval: Duration::from_secs(options.poll_interval_seconds),
         client: http::client()?,
         api_root: "https://gmail.googleapis.com/gmail/v1/users/me".into(),
-        token_url: "https://oauth2.googleapis.com/token".into(),
-        token: None,
     }))
 }
 
@@ -147,46 +110,6 @@ impl Source for Gmail {
 }
 
 impl Gmail {
-    async fn token(&mut self, context: &SourceContext) -> Result<&str> {
-        if self
-            .token
-            .as_ref()
-            .is_none_or(|token| token.expires <= Instant::now())
-        {
-            let response = http::send(
-                self.client.post(&self.token_url).form(&[
-                    ("client_id", self.credentials.client_id.as_str()),
-                    ("client_secret", self.credentials.client_secret.as_str()),
-                    ("refresh_token", self.credentials.refresh_token.as_str()),
-                    ("grant_type", "refresh_token"),
-                ]),
-                context,
-            )
-            .await?;
-            let response = read(response, context).await?.ok_or_else(|| {
-                Error::new(
-                    "gmail_auth_required",
-                    "Gmail credentials require authorization",
-                )
-            })?;
-            let value = response["access_token"]
-                .as_str()
-                .filter(|s| !s.is_empty())
-                .ok_or_else(|| {
-                    Error::new("upstream_response", "Google returned no access token")
-                })?;
-            let expires_in = response["expires_in"]
-                .as_u64()
-                .unwrap_or(3600)
-                .clamp(1, 86_400);
-            self.token = Some(Token {
-                value: value.into(),
-                expires: Instant::now() + Duration::from_secs(expires_in.saturating_sub(30).max(1)),
-            });
-        }
-        Ok(&self.token.as_ref().expect("access token").value)
-    }
-
     async fn get(
         &mut self,
         context: &SourceContext,
@@ -199,11 +122,14 @@ impl Gmail {
                 .client
                 .get(format!("{}/{path}", self.api_root))
                 .query(query);
-            let response =
-                http::send(request.bearer_auth(self.token(context).await?), context).await?;
+            let response = http::send(
+                request.bearer_auth(self.oauth.token(&self.client, context).await?),
+                context,
+            )
+            .await?;
             match response.status() {
                 StatusCode::UNAUTHORIZED if !unauthorized => {
-                    self.token = None;
+                    self.oauth.invalidate();
                     unauthorized = true;
                 }
                 StatusCode::TOO_MANY_REQUESTS => {
@@ -543,18 +469,20 @@ mod tests {
         );
         let mut source = Gmail {
             account: "tester@example.com".into(),
-            credentials: Credentials {
-                client_id: "client".into(),
-                client_secret: "secret".into(),
-                refresh_token: "refresh".into(),
-            },
+            oauth: GoogleOAuth::new(
+                Credentials {
+                    client_id: "client".into(),
+                    client_secret: "secret".into(),
+                    refresh_token: "refresh".into(),
+                },
+                "gmail_auth_required",
+            )
+            .with_token_url(format!("{root}/token")),
             credentials_path: directory.path().join("unused"),
             initial_days: 7,
             interval: Duration::from_secs(30),
             client: http::client().unwrap(),
             api_root: root.clone(),
-            token_url: format!("{root}/token"),
-            token: None,
         };
 
         for (expected_cursor, snapshots, expected_ids) in [
@@ -601,9 +529,14 @@ mod tests {
         }
         assert_eq!(mock.tokens.load(Ordering::Relaxed), 2);
         mock.revoke.store(true, Ordering::Relaxed);
-        source.token = None;
+        source.oauth.invalidate();
         assert_eq!(
-            source.token(&context).await.unwrap_err().code,
+            source
+                .oauth
+                .token(&source.client, &context)
+                .await
+                .unwrap_err()
+                .code,
             "gmail_auth_required"
         );
         server.abort();
